@@ -44,3 +44,4 @@
 .batch-sound select { max-width: 100%; }
 .batch-good { color: #087052; font-weight: 600; }
 .batch-bad { color: var(--red); font-weight: 600; }
+.batch-move { display: flex; gap: 8px; }

@@ -77,6 +77,8 @@
       <h2 id="batch-title">Несколько тестов с аудио сразу</h2>
       <p class="muted">Выберите вместе все файлы JSON и записи. Пары подбираются по названию: <b>pets.json</b> и <b>pets.mp3</b>. Несколько записей одного теста: <b>pets 1.mp3</b>, <b>pets 2.mp3</b>.</p>
       <input type="file" id="batch-files" multiple accept=".json,.mp3,.m4a,.wav" aria-label="Файлы JSON и аудио">
+      <label class="row import-review"><input type="checkbox" id="batch-combine"><span>Объединить в один тест</span></label>
+      <label class="field" id="batch-name-field" hidden><span>Название общего теста</span><input type="text" id="batch-name" maxlength="160" value="Аудирование: общий тест"></label>
       <p id="batch-note" role="status"></p>
       <div id="batch-plan" class="stack" hidden>
         <div id="batch-tests" class="stack"></div>
@@ -84,6 +86,7 @@
         <div id="batch-sounds" class="stack"></div>
         <label class="row import-review"><input type="checkbox" id="batch-reviewed"><span>Я проверил формулировки, правильные ответы и объяснения во всех этих тестах.</span></label>
         <p class="hint">Без отметки вопросы потребуют подтверждения в редакторе перед публикацией.</p>
+        <div id="batch-problem" class="notice warn" role="alert" hidden></div>
         <button type="button" class="btn primary" id="batch-create" disabled>Создать черновики</button>
       </div>
     </section>

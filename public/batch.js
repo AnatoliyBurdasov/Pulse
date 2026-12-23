@@ -16,7 +16,18 @@
       return numbered ? names.indexOf(numbered[1].trim()) : -1;
     });
   }
-  if (typeof module !== "undefined") module.exports = { pair };
+  // One test out of several. counts[i] is how many recordings part i has; the instructions say which to play.
+  function combine(docs, counts, title) {
+    let next = 1;
+    const questions = docs.flatMap((doc, i) => {
+      const n = counts[i];
+      const label = !n ? "" : n === 1 ? "Recording " + next + "." : "Recordings " + next + "\u2013" + (next + n - 1) + ".";
+      next += n;
+      return doc.questions.map((q) => (label ? { ...q, instruction: (label + " " + (q.instruction || "")).trim() } : q));
+    });
+    return { ...docs[0], title, showResults: docs.every((d) => d.showResults !== false), questions };
+  }
+  if (typeof module !== "undefined") module.exports = { pair, combine };
   if (typeof document === "undefined") return;
 
   const $ = (id) => document.getElementById(id);
@@ -47,6 +58,30 @@
   });
   const attached = (i) => sounds.filter((s) => s.test === i);
   const ready = () => tests.filter((t) => t.work);
+  const combined = () => $("batch-combine").checked;
+  // Recordings of the combined test, in the order they will be numbered.
+  const playlist = () => tests.flatMap((t, i) => (t.work ? attached(i) : []));
+
+  function obstacle() {
+    if (tests.some((t) => !t.work)) return "Один из файлов JSON не принят: исправьте его или выберите файлы без него.";
+    if (ready().length < 2) return "Для объединения нужно хотя бы два файла JSON.";
+    const questions = ready().reduce((n, t) => n + t.work.questions.length, 0);
+    if (questions > 100) return "Вопросов " + questions + ", а в одном тесте может быть не больше 100.";
+    if (playlist().length > 20) return "Записей " + playlist().length + ", а в одном тесте может быть не больше 20.";
+    const big = playlist().find((s) => s.file.size > 10 * 1024 * 1024);
+    if (big) return "Запись " + big.file.name + " больше 10 МБ.";
+    if (!$("batch-name").value.trim()) return "Введите название общего теста.";
+    return "";
+  }
+
+  function move(i, step) {
+    const order = [...tests];
+    [order[i], order[i + step]] = [order[i + step], order[i]];
+    const owners = sounds.map((s) => tests[s.test]);
+    tests = order;
+    sounds.forEach((s, k) => { s.test = tests.indexOf(owners[k]); });
+    draw();
+  }
 
   function draw() {
     const list = $("batch-tests");
@@ -60,6 +95,20 @@
         box.append(el("small", t.file.name + " · вопросов: " + t.work.questions.length));
         box.append(el("span", names.length ? "Записи: " + names.join(", ") : "Без записи", names.length ? "batch-good" : "batch-bad"));
         if (t.warnings.length) box.append(el("small", "Замечания: " + t.warnings.join(" ")));
+      }
+      if (combined() && t.work) {
+        const numbers = attached(i).map((s) => "Запись " + (playlist().indexOf(s) + 1) + " — " + s.file.name);
+        if (numbers.length) box.append(el("small", numbers.join("; ")));
+        const arrows = el("div", undefined, "batch-move");
+        [[-1, "Выше"], [1, "Ниже"]].forEach(([step, text]) => {
+          const button = el("button", text, "btn secondary");
+          button.type = "button";
+          button.disabled = busy || done || !tests[i + step];
+          button.setAttribute("aria-label", text + ": " + t.work.title);
+          button.onclick = () => move(i, step);
+          arrows.append(button);
+        });
+        box.append(arrows);
       }
       if (t.status) box.append(el("span", t.status, t.failed ? "batch-bad" : "batch-good"));
       if (t.id) {
@@ -88,8 +137,14 @@
     $("batch-files").disabled = busy;
     $("batch-reviewed").disabled = busy || done;
     const count = ready().length;
-    $("batch-create").disabled = busy || done || !count;
-    $("batch-create").textContent = busy ? "Подождите…" : "Создать черновики: " + count;
+    const problem = combined() && tests.length ? obstacle() : "";
+    $("batch-combine").disabled = busy || done;
+    $("batch-name-field").hidden = !combined();
+    $("batch-name").disabled = busy || done;
+    $("batch-problem").textContent = problem;
+    $("batch-problem").hidden = !problem;
+    $("batch-create").disabled = busy || done || !count || !!problem;
+    $("batch-create").textContent = busy ? "Подождите…" : combined() ? "Создать один общий черновик" : "Создать черновики: " + count;
   }
 
   async function choose(files) {
@@ -165,7 +220,45 @@
     draw();
   }
 
+  async function createOne() {
+    if (busy || done || obstacle()) return;
+    busy = true; done = true;
+    draw();
+    const recordings = playlist();
+    try {
+      $("batch-note").textContent = "Создаю общий тест…";
+      const doc = combine(tests.map((t) => JSON.parse(t.text.replace(/^\uFEFF/, ""))),
+        tests.map((t, i) => attached(i).length), $("batch-name").value.trim());
+      const text = JSON.stringify(doc);
+      const id = (await api("works/import", { text, reviewed: $("batch-reviewed").checked })).id;
+      let added = 0, failure = "";
+      for (const sound of recordings) {
+        try {
+          $("batch-note").textContent = "Загружаю " + sound.file.name + "…";
+          await api("audio/" + id, { data: await base64(sound.file) });
+          added++;
+        } catch (e) {
+          // Going on would shift the numbers the instructions refer to.
+          failure = " Не загружена " + sound.file.name + " (" + e.message + "). Добавьте её и следующие записи по порядку во вкладке «Аудирование».";
+          break;
+        }
+      }
+      const link = el("a", "Открыть в редакторе", "text-btn");
+      link.href = "/edit/" + encodeURIComponent(id);
+      link.target = "_blank";
+      $("batch-note").replaceChildren("Готово. Создан общий черновик, вопросов: " + doc.questions.length +
+        ", записей: " + added + "." + failure + " ", link);
+    } catch (e) {
+      done = false; // nothing was created, it is safe to try again
+      $("batch-note").textContent = "Общий тест не создан: " + e.message;
+    }
+    busy = false;
+    draw();
+  }
+
+  $("batch-combine").addEventListener("change", draw);
+  $("batch-name").addEventListener("input", draw);
   $("batch-files").addEventListener("change", (e) => choose(e.target.files));
-  $("batch-create").addEventListener("click", create);
+  $("batch-create").addEventListener("click", () => (combined() ? createOne() : create()));
   window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
 })();
