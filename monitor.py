@@ -104,6 +104,9 @@ def teacher(db,w):
             x=json.loads(row[1])
             del x['ids']
             w['monitor'][row[0]]=x
+        if w['control'].get('shuffle'):
+            # For each pupil: the original question numbers in the order that pupil sees them.
+            w['order']={s['id']:order(w,s) for s in w['students'] if not s.get('demo')}
     return w
 
 def order(w,s):

@@ -107,6 +107,11 @@ function exportData(w) {
     w.title,
   )
 }
+// With shuffling on, the pupil's number for a question differs from the teacher's.
+export function pupilNumber(w, sid, i) {
+  const at = w.order?.[sid]?.indexOf(i)
+  return at >= 0 ? at + 1 : null
+}
 function Review({ s, w, close, refresh, focus }) {
   const [grades, G] = useState(s.grades),
     [feedback, F] = useState(s.feedback),
@@ -174,7 +179,12 @@ function Review({ s, w, close, refresh, focus }) {
               className={"review-q " + (focus === i ? "focused" : "")}
             >
               <div className="row spread">
-                <strong>Вопрос {i + 1}</strong>
+                <strong>
+                  Вопрос {i + 1}
+                  {pupilNumber(w, s.id, i) && (
+                    <small className="muted"> · у ученика № {pupilNumber(w, s.id, i)}</small>
+                  )}
+                </strong>
                 <label className="row">
                   Баллы{" "}
                   {editable ? (
@@ -592,8 +602,14 @@ export default function Monitor({ id, act, version }) {
                         <td key={i} className="col-q">
                           <button
                             className={"cell " + cls}
-                            title={readable(q, s.answers[i]) || "Нет ответа"}
-                            aria-label={s.name + ", вопрос " + (i + 1)}
+                            title={
+                              (pupilNumber(w, s.id, i) ? "У ученика № " + pupilNumber(w, s.id, i) + " · " : "") +
+                              (readable(q, s.answers[i]) || "Нет ответа")
+                            }
+                            aria-label={
+                              s.name + ", вопрос " + (i + 1) +
+                              (pupilNumber(w, s.id, i) ? ", у ученика № " + pupilNumber(w, s.id, i) : "")
+                            }
                             onClick={(e) => {
                               e.stopPropagation()
                               view(s, i)

@@ -101,6 +101,7 @@ class ChatTests(unittest.TestCase):
                 p("/chat", "POST", {"text": "again"}, two)
             p("/chat", "POST", {"text": "too fast"}, two, 429)
 
+            self.assertNotIn("order", json.loads(t("works/" + wid)[0]))
             t("works/" + wid, "DELETE")
             with server.database() as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
