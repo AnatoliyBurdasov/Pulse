@@ -1583,7 +1583,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == ["works"]:
             if method == "GET":
                 ids = db.execute("SELECT id FROM works ORDER BY created DESC, rowid DESC")
-                return {"works": [work_by_id(db, row[0]) for row in ids]}
+                # A deadline set for any pupil marks the work as homework in the teacher's list.
+                assigned = {row[0] for row in db.execute("SELECT DISTINCT work_id FROM homework_rules")}
+                return {"works": [
+                    {**work_by_id(db, row[0]), **({"hasHomework": True} if row[0] in assigned else {})}
+                    for row in ids
+                ]}
             if method == "POST":
                 wid = create_work(db, work_spec(data))
                 return work_by_id(db, wid)

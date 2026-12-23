@@ -620,7 +620,7 @@ function Form({ original, seed, act }) {
           </Field>
           <Field label="Тип работы">
             <select value={w.kind || ""} onChange={(e) => change({ kind: e.target.value })}>
-              <option value="">Без типа</option>
+              <option value="">Определить автоматически</option>
               {Object.entries(kindNames).map(([v, name]) => (
                 <option key={v} value={v}>{name}</option>
               ))}

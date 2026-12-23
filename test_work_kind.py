@@ -1,5 +1,5 @@
 """Work type label: saved, validated, cleared, and changing it alone touches nothing else."""
-import http.cookiejar, json, os, re, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
+import http.cookiejar, json, os, re, sqlite3, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -54,6 +54,16 @@ class WorkKindTests(unittest.TestCase):
         self.call("works/" + plain["id"], "PATCH", {"kind": "other"}, wanted=400)
         created = self.call("works", "POST", dict(title="T", kind="test", questions=[question]))
         self.assertEqual(created["kind"], "test")
+
+    def test_list_marks_works_with_a_homework_deadline(self):
+        work = self.call("works", "POST", dict(title="Demo"))
+        listed = lambda: next(w for w in self.call("works")["works"] if w["id"] == work["id"])
+        self.assertNotIn("hasHomework", listed())
+        with sqlite3.connect(Path(self.tmp.name) / "pulse.sqlite3") as db:
+            db.execute("INSERT INTO homework_rules(work_id,profile_id,due_at,max_attempts,allow_late) VALUES (?,?,?,?,?)",
+                       (work["id"], "demo", "2030-01-01T00:00:00Z", 1, 0))
+        db.close()
+        self.assertTrue(listed()["hasHomework"])
 
 
 if __name__ == "__main__":

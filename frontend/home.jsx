@@ -104,6 +104,7 @@ export function Subject({ color }) {
   )
 }
 
+import { guessKind, kindOf } from "./kinds"
 export const workKinds = [
   ["test", "Тесты"],
   ["homework", "Домашние задания"],
@@ -204,7 +205,7 @@ function Card({ w, act }) {
           value={w.kind || ""}
           onChange={(e) => act("kind", w, e.target.value)}
         >
-          <option value="">Без типа</option>
+          <option value="">{guessKind(w) ? "Авто: " + kindNames[guessKind(w)] : "Без типа"}</option>
           {Object.entries(kindNames).map(([v, name]) => (
             <option key={v} value={v}>{name}</option>
           ))}
@@ -286,7 +287,7 @@ export function Home({ works, act, session }) {
       (!subject || w.subject === subject) &&
       [w.title, w.subject, w.group].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const ofKind = (list, k) => (k === "all" ? list : list.filter((w) => (w.kind || "none") === k))
+  const ofKind = (list, k) => (k === "all" ? list : list.filter((w) => (kindOf(w) || "none") === k))
   const inKind = ofKind(base, kind)
   const items = (k) => (k === "all" ? inKind : inKind.filter((w) => w.status === k))
   const filtered = items(tab)
