@@ -1264,13 +1264,17 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def respond(self, content, status=200, mime="application/json; charset=utf-8", filename=None):
+    def respond(self, content, status=200, mime="application/json; charset=utf-8", filename=None,
+                cache="no-store", etag=None):
         binary = content if isinstance(content, bytes) else encode(content).encode("utf-8")
+        # The browser already holds this version of a program file: send headers only.
+        if etag and etag in [x.strip() for x in self.headers.get("If-None-Match", "").split(",")]:
+            status, binary = 304, b""
         meter = getattr(self, "request_meter", None)
         compressed = False
         # Standard negotiated gzip substantially reduces repeated 100-question payloads.
         if meter is not None and len(binary) >= 1024 and self.accepts_gzip() and (
-            mime.startswith(("text/", "application/json"))):
+            mime.startswith(("text/", "application/json", "image/svg"))):
             packed = gzip.compress(binary, compresslevel=5)
             if len(packed) < len(binary):
                 binary, compressed = packed, True
@@ -1289,7 +1293,9 @@ class Handler(BaseHTTPRequestHandler):
         elif mime == "application/zip":
             self.send_header("Content-Disposition", 'attachment; filename="Pulse.zip"')
         self.send_header("Content-Length", str(len(binary)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
+        if etag:
+            self.send_header("ETag", etag)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
@@ -1349,8 +1355,13 @@ class Handler(BaseHTTPRequestHandler):
             ".zip": "application/zip",
             ".svg": "image/svg+xml",
         }
+        content = candidate.read_bytes()
+        # Only program files reach this point; pupil data and API answers stay "no-store".
+        # Fonts never change. Everything else is re-checked every time, so updates show at once.
         self.respond(
-            candidate.read_bytes(),
+            content,
+            cache="max-age=604800" if candidate.suffix == ".woff2" else "no-cache",
+            etag='W/"' + hashlib.sha256(content).hexdigest()[:24] + '"',
             mime=mime.get(candidate.suffix)
             or mimetypes.guess_type(candidate.name)[0]
             or "application/octet-stream",
