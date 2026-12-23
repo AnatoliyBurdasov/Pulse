@@ -82,6 +82,11 @@ class AudioTests(unittest.TestCase):
             body, h = req(pupil, join + "/audio/1", headers=signed)
             self.assertEqual((body, h["Content-Type"]), (SOUND, "audio/mpeg"))
             req(pupil, join + "/audio/1", "POST", {}, signed, 404)
+            # A repeat visit sends no sound, and knowing the tag does not replace signing in.
+            self.assertEqual(h["Cache-Control"], "private, no-cache")
+            known = {"If-None-Match": h["ETag"]}
+            self.assertEqual(req(pupil, join + "/audio/1", headers={**signed, **known}, wanted=304)[0], b"")
+            req(pupil, join + "/audio/1", headers={**remote, **known}, wanted=401)
 
             # A second recording is added after the first, not instead of it.
             second = SOUND + b"two"

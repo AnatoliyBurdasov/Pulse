@@ -653,7 +653,7 @@ function Listening({ endpoint, number, title }) {
     try {
       const ngrok = /\.ngrok-free\.(?:dev|app)$/.test(location.hostname)
       const r = await fetch("/api/" + endpoint + "/audio/" + number, {
-        cache: "no-store",
+        cache: "no-cache",
         headers: ngrok ? { "ngrok-skip-browser-warning": "1" } : {},
       })
       if (!r.ok) throw Error()

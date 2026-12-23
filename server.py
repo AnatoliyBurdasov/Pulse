@@ -1316,6 +1316,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(binary)
 
+    def respond_sound(self, sound):
+        # The browser may keep its own copy, but must ask every time: sign-in is checked first,
+        # and an unchanged recording is then answered with 304 and no sound bytes.
+        self.respond(sound.data, mime=sound.mime, cache="private, no-cache",
+                     etag='W/"' + hashlib.sha256(sound.data).hexdigest()[:24] + '"')
+
     def accepts_gzip(self):
         for item in self.headers.get("Accept-Encoding", "").lower().split(","):
             fields = item.strip().split(";")
@@ -2061,7 +2067,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path.startswith("/api/"):
                     payload = self.api(path[5:].rstrip("/").split("/"))
                     if isinstance(payload, audio.Sound):
-                        self.respond(payload.data, mime=payload.mime)
+                        self.respond_sound(payload)
                     elif isinstance(payload, avatars.Picture):
                         self.respond(payload.data, mime="image/png")
                     elif isinstance(payload, progress_reports.Download):
@@ -2176,7 +2182,7 @@ class StudentHandler(Handler):
                     if self.request_meter.eco:
                         result["work"]["eco"]=True
         if sound:
-            return self.respond(sound.data, mime=sound.mime)
+            return self.respond_sound(sound)
         self.respond(result)
 
 
