@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English with Antony · Работа над ошибками с ChatGPT</title>
+<link rel="icon" href="/pulse.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/knowledge.css"><link rel="stylesheet" href="/adaptive.css">
+<script defer src="/knowledge-core.js"></script><script defer src="/adaptive.js"></script><link rel="stylesheet" href="/teacher-nav.css">
+<script defer src="/advanced-formats.js"></script><script defer src="/app.js"></script></head>
+<body>
+<div id="pulse-teacher-header" data-section="/adaptive.html"></div>
+<main class="wrap main adaptive">
+  <div class="adaptive-title"><a class="back" href="/knowledge.html">← К динамике знаний</a><h1>Работа над ошибками с ChatGPT</h1><p class="muted">Выгрузите проверенные ошибки, получите новое задание в JSON от ChatGPT и импортируйте его в English with Antony.</p></div>
+  <p id="auth-message" class="notice" role="status">Загрузка карточек…</p>
+  <div id="adaptive-main" hidden class="stack">
+    <section class="surface pad stack">
+      <label class="field"><span>Карточка ученика (только для преподавателя)</span><select id="profile"></select></label>
+      <p class="hint" id="profile-info"></p>
+    </section>
+    <div class="adaptive-grid">
+      <section class="surface pad stack">
+        <h2>1. Экспорт ошибок</h2>
+        <div class="adaptive-fields">
+          <label class="field"><span>Предмет</span><select id="subject"></select></label>
+          <label class="field"><span>Период</span><select id="days"><option value="0">За всё время</option><option value="7">Последние 7 дней</option><option value="30">Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option></select></label>
+          <label class="field"><span>Количество новых заданий</span><input id="count" type="number" min="1" max="40" value="12"></label>
+          <label class="field"><span>Уровень</span><select id="level"><option>A1</option><option selected>A1–A2</option><option>A2</option><option>A2–B1</option><option>B1</option><option>B1–B2</option><option>B2</option><option>C1</option></select></label>
+          <label class="field"><span>Назначение</span><select id="mode"><option value="homework">Домашнее задание</option><option value="test">Повторный тест</option></select></label>
+          <label class="field"><span>Сложность</span><select id="difficulty"><option value="mixed">Смешанная</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+          <label class="field"><span>Язык инструкций</span><select id="language"><option>Русский</option><option>English</option></select></label>
+        </div>
+        <label class="adaptive-check"><input type="checkbox" id="written"><span>Включить ответы, введённые учеником вручную (пропуски, короткие и развёрнутые ответы).</span></label>
+        <p class="hint">Без галочки экспортируются факты оценки и ключи, но не тексты свободного ввода. Выбранные варианты ответа включаются всегда.</p>
+        <button class="btn primary" id="prepare" type="button">Подготовить JSON для ChatGPT</button>
+        <p class="notice" id="export-message" hidden role="status"></p>
+        <div id="export-preview" hidden class="stack">
+          <div class="adaptive-metrics" id="export-metrics"></div>
+          <p class="hint">Проверьте JSON ниже. Имена карточки, группы, даты и названия работ исключены; в самом тексте могут остаться личные сведения. При необходимости удалите их вручную. Не меняйте reportId, коды topicId и targetTopics.</p>
+          <label class="field"><span>Содержимое файла для отправки (можно редактировать)</span><textarea id="export-text" rows="13" spellcheck="false"></textarea></label>
+          <label class="adaptive-check"><input id="privacy-confirm" type="checkbox"><span>Я проверил содержимое и удалил лишние личные сведения.</span></label>
+          <button id="download" class="btn primary" type="button" disabled>Скачать JSON</button>
+          <p class="hint">Прикрепите этот файл к ChatGPT и напишите: «Подготовь новые задания по этому отчёту, верни JSON для English with Antony». Ничего не отправляется автоматически.</p>
+        </div>
+      </section>
+      <section class="surface pad stack">
+        <h2>2. Импорт задания</h2>
+        <p class="hint">Скачайте JSON, подготовленный ChatGPT. Файл должен содержать тот же случайный reportId и соответствовать выбранной карточке.</p>
+        <label class="adaptive-file"><span>Выберите файл JSON</span><input id="import-file" type="file" accept=".json,application/json"><small id="file-label">Или вставьте JSON ниже</small></label>
+        <label class="field"><span>Текст JSON</span><textarea id="import-text" rows="10" spellcheck="false" placeholder="Вставьте содержимое файла pulse-adaptive-task"></textarea></label>
+        <button class="btn primary" id="validate" type="button" disabled>Проверить структуру и связь</button>
+        <p class="notice" id="import-message" hidden role="status"></p>
+        <div id="import-preview" hidden class="stack">
+          <div class="adaptive-metrics" id="import-metrics"></div>
+          <div id="import-warnings" class="stack"></div>
+          <div id="import-questions" class="adaptive-questions"></div>
+          <p class="hint">Проверяется формат, тема, количество и точные повторы формулировок. Грамматику и правильность ключей подтвердите в редакторе; публикации автоматически не будет.</p>
+          <button class="btn primary" id="create" type="button" disabled>Создать персональный черновик</button>
+          <a id="existing" class="btn secondary" hidden>Открыть уже созданную работу</a>
+        </div>
+      </section>
+    </div>
+    <section class="surface pad stack"><div class="row spread"><h2>История обмена</h2><button id="reload" class="btn secondary" type="button">Обновить</button></div><p class="hint">Новые персональные черновики автоматически назначаются выбранному ученику. После публикации работа доступна в его личном кабинете; сданный результат сохраняется в профиле автоматически.</p><div id="exchange-list"></div></section>
+  </div>
+</main>
+</body></html>

@@ -1,0 +1,56 @@
+{
+  "format": "pulse-test",
+  "version": 1,
+  "title": "English with Antony — расширенные задания (пример A2)",
+  "subject": "Английский язык",
+  "group": "",
+  "color": "blue",
+  "showResults": true,
+  "questions": [
+    {
+      "type": "order",
+      "instruction": "Составьте предложение из фрагментов.",
+      "prompt": "Поставьте слова в правильном порядке: книга рядом с сумкой.",
+      "options": ["the bag.", "There", "a book", "next to", "is"],
+      "key": [1, 4, 2, 3, 0],
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Easy",
+      "explanation": "There is a book next to the bag. После there is употребляем существительное в единственном числе."
+    },
+    {
+      "type": "match",
+      "instruction": "Соедините выражения с переводом.",
+      "prompt": "Match the quantities.",
+      "left": ["a loaf of bread", "a piece of advice", "a bottle of water", "a cup of tea"],
+      "options": ["бутылка воды", "чашка чая", "буханка хлеба", "совет"],
+      "key": [2, 3, 0, 1],
+      "partialCredit": true,
+      "points": 4,
+      "topic": "Quantity expressions",
+      "difficulty": "Easy",
+      "explanation": "Loaf употребляется с bread, piece — с advice, bottle — с water, cup — с tea."
+    },
+    {
+      "type": "gaps",
+      "instruction": "Вставьте is или are, some или any.",
+      "prompt": "There ___ some milk, but there ___ not ___ eggs.",
+      "gaps": [["is"], ["are"], ["any"]],
+      "points": 3,
+      "topic": "There is / There are and quantifiers",
+      "difficulty": "Medium",
+      "explanation": "Milk неисчисляемое — is; eggs во множественном числе — are; в отрицании используем any."
+    },
+    {
+      "type": "correction",
+      "instruction": "Перепишите предложение, исправив грамматические ошибки.",
+      "prompt": "She don't have any money.",
+      "answer": "She doesn't have any money.",
+      "alternatives": ["She does not have any money."],
+      "points": 2,
+      "topic": "Present Simple — negatives",
+      "difficulty": "Easy",
+      "explanation": "После she используется doesn't или does not, затем базовая форма have."
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "format": "pulse-test",
+  "version": 1,
+  "title": "English with Antony — пробный импорт A1",
+  "subject": "Английский язык",
+  "group": "",
+  "color": "pink",
+  "showResults": false,
+  "questions": [
+    {
+      "type": "choice",
+      "prompt": "There ___ a lamp next to the bed.",
+      "options": [
+        "are",
+        "is",
+        "have",
+        "has"
+      ],
+      "answer": "is",
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Easy",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Lamp — исчисляемое существительное в единственном числе, поэтому is."
+    },
+    {
+      "type": "choice",
+      "prompt": "There are three ___ in the classroom.",
+      "options": [
+        "box",
+        "boxs",
+        "box's",
+        "boxes"
+      ],
+      "answer": "boxes",
+      "points": 1,
+      "topic": "Plural forms",
+      "difficulty": "Easy",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "К существительному box добавляется -es: boxes."
+    },
+    {
+      "type": "choice",
+      "prompt": "There is ___ umbrella by the door.",
+      "options": [
+        "an",
+        "a",
+        "some",
+        "many"
+      ],
+      "answer": "an",
+      "points": 1,
+      "topic": "Articles: A / An",
+      "difficulty": "Easy",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Выбираем an перед гласным звуком в начале umbrella."
+    },
+    {
+      "type": "choice",
+      "prompt": "There are two bottles ___ water on the table.",
+      "options": [
+        "at",
+        "on",
+        "of",
+        "to"
+      ],
+      "answer": "of",
+      "points": 1,
+      "topic": "Quantifiers with containers",
+      "difficulty": "Medium",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Конструкция: число + единица измерения или ёмкость + of + существительное."
+    },
+    {
+      "type": "choice",
+      "prompt": "The keys are inside the drawer. The keys are ___ the drawer.",
+      "options": [
+        "under",
+        "in",
+        "on",
+        "next to"
+      ],
+      "answer": "in",
+      "points": 1,
+      "topic": "Prepositions of place",
+      "difficulty": "Easy",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Inside означает «внутри», поэтому подходит in."
+    },
+    {
+      "type": "choice",
+      "prompt": "The fridge is empty. There isn't ___ milk left at all.",
+      "options": [
+        "some",
+        "many",
+        "a",
+        "any"
+      ],
+      "answer": "any",
+      "points": 1,
+      "topic": "Some / Any / No",
+      "difficulty": "Medium",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "В нейтральном отрицательном предложении об отсутствии молока употребляется any."
+    },
+    {
+      "type": "choice",
+      "prompt": "___ water is there in the bottle?",
+      "options": [
+        "How much",
+        "How many",
+        "How old",
+        "How long"
+      ],
+      "answer": "How much",
+      "points": 1,
+      "topic": "How many / How much",
+      "difficulty": "Medium",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Water — неисчисляемое существительное; спрашиваем о количестве с помощью how much."
+    },
+    {
+      "type": "choice",
+      "prompt": "___ there any chairs in the room?",
+      "options": [
+        "Is",
+        "Has",
+        "Are",
+        "Have"
+      ],
+      "answer": "Are",
+      "points": 1,
+      "topic": "Questions with There is / There are",
+      "difficulty": "Medium",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "В вопросе о нескольких стульях используем Are there ...?"
+    },
+    {
+      "type": "choice",
+      "prompt": "Is there a window? — ___",
+      "options": [
+        "Yes, it is.",
+        "Yes, there are.",
+        "Yes, there is.",
+        "Yes, there isn't."
+      ],
+      "answer": "Yes, there is.",
+      "points": 1,
+      "topic": "Short answers",
+      "difficulty": "Easy",
+      "instruction": "Выберите краткий утвердительный ответ.",
+      "explanation": "Краткий утвердительный ответ на Is there ...? — Yes, there is."
+    },
+    {
+      "type": "choice",
+      "prompt": "I need ___ to buy a ticket.",
+      "options": [
+        "many money",
+        "some money",
+        "two money",
+        "a money"
+      ],
+      "answer": "some money",
+      "points": 1,
+      "topic": "Countable and uncountable nouns",
+      "difficulty": "Easy",
+      "instruction": "Выберите один правильный ответ.",
+      "explanation": "Money в обычном значении неисчисляемое; some money означает «немного денег»."
+    }
+  ]
+}

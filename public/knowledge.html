@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#305bed">
+<title>English with Antony · Динамика знаний</title>
+<link rel="icon" href="/pulse.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/analytics.css">
+<link rel="stylesheet" href="/knowledge.css">
+<script defer src="/knowledge-core.js"></script>
+<script defer src="/knowledge.js"></script>
+<link rel="stylesheet" href="/teacher-nav.css">
+<script defer src="/advanced-formats.js"></script><script defer src="/app.js"></script></head>
+<body>
+<div id="pulse-teacher-header" data-section="/knowledge.html"></div>
+<main class="wrap main knowledge">
+  <div class="knowledge-heading"><div><a class="back" href="/students">← К ученикам</a><h1>Динамика знаний</h1><p class="muted">История тестирований и результаты по темам</p></div><button id="refresh" class="btn secondary" type="button">Обновить данные</button></div>
+  <p class="notice" id="message" role="status">Загрузка…</p>
+  <div id="workspace" hidden class="knowledge-layout">
+    <aside class="surface knowledge-sidebar">
+      <div class="row spread"><h2>Карточки учеников</h2><button class="btn primary small" id="new-profile" type="button">+ Ученик</button></div>
+      <div class="rg-buttons"><button type="button" class="btn secondary small" id="rg-add">+ Создать группу</button><button id="group-report" type="button" class="btn secondary small">Отчёты PDF</button></div>
+      <p class="hint rg-help">Перетащите ученика в группу или нажмите на значок рядом с именем.</p>
+      <p id="rg-message" role="status" hidden></p>
+      <div class="roster-tools">
+        <select id="roster-group" aria-label="Фильтр по группе"><option value="">Все группы</option></select>
+        <input type="search" id="profile-search" placeholder="Найти ученика или группу" aria-label="Поиск ученика или группы">
+      </div>
+      <div id="profile-list" class="profile-list"></div>
+      <button id="rg-archive" class="text-btn" type="button" hidden></button>
+      <p class="hint" id="unlinked-count"></p>
+      <p class="hint">Выдайте ученику персональный код один раз. Сданные тесты будут автоматически связаны с его карточкой. Старые результаты привяжите вручную.</p>
+    </aside>
+    <div class="knowledge-content">
+      <section id="empty" class="surface pad stack"><h2>Выберите ученика</h2><p class="muted">Создайте карточку, выдайте персональный код и при необходимости привяжите старые работы.</p><button id="empty-new" class="btn primary" type="button">Создать карточку</button></section>
+      <section id="profile-view" hidden class="stack">
+        <section class="surface pad stack profile-head">
+          <div class="row spread profile-title"><div class="row"><span class="profile-avatar" id="avatar"></span><div><h2 id="profile-name"></h2><p class="muted" id="profile-group"></p></div></div><div class="row profile-actions"><button type="button" id="change-avatar" class="btn secondary">Добавить фото</button><button type="button" class="btn secondary red" id="rg-remove">Удалить карточку</button><button type="button" id="edit-profile" class="btn secondary">Изменить</button><button type="button" id="link-profile" class="btn primary">Привязать результаты</button></div></div>
+          <section class="profile-access stack" aria-label="Постоянный доступ ученика">
+            <div class="row spread"><div><h3>Персональный код ученика</h3><p id="access-status" class="hint"></p></div><div class="row profile-access-actions"><button type="button" class="btn secondary" id="issue-access">Выдать код</button><button type="button" class="btn secondary" id="revoke-access" hidden>Отключить</button></div></div>
+            <div id="access-code-box" hidden class="stack"><p class="hint">Код показан один раз. Передайте его ученику лично. После закрытия карточки код нельзя посмотреть снова — потребуется перевыпуск.</p><div class="row access-copy"><input id="access-code" aria-label="Новый секретный код ученика" readonly autocomplete="off"><button id="copy-access" type="button" class="btn primary">Скопировать</button><button id="hide-access" type="button" class="btn secondary">Скрыть</button></div></div>
+            <p class="hint">Ученик может войти по этому коду в личный кабинет. В разделе «Назначения и кабинет» скопируйте ссылку и назначьте работы. Обычный вход по имени и ПИН сохраняется для общих работ.</p>
+          </section>
+          <div class="knowledge-filters">
+            <label class="field"><span>Предмет</span><select id="subject"></select></label>
+            <label class="field"><span>Период</span><select id="period"><option value="0">За всё время</option><option value="7">Последние 7 дней</option><option value="30">Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option></select></label>
+            <div class="row report-actions"><button id="export" class="btn secondary" type="button" disabled>CSV</button><button id="individual-report" class="btn primary" type="button">PDF-отчёт</button></div>
+          </div>
+          <div class="row profile-actions"><a id="adaptive-link" class="btn secondary" href="/adaptive.html">Работа над ошибками с ChatGPT</a><a id="cabinet-assign-link" class="btn primary" href="/assignments.html">Назначения и кабинет</a><a class="btn secondary" href="/homework.html">Журнал ДЗ</a></div>
+          <p id="reopened-note" class="hint"></p>
+        </section>
+        <div id="kpis" class="knowledge-kpis"></div>
+        <section class="surface pad stack">
+          <div class="row spread trend-heading"><div><h2>Изменение результата</h2><p class="hint">Сравнение работ внутри выбранного предмета и периода.</p></div><label class="field"><span>График</span><select id="trend-topic"><option value="*">Общий результат</option></select></label></div>
+          <div id="trend"></div>
+          <p class="hint">Тесты могут различаться по содержанию и сложности. Изменение процента — наблюдение, а не доказательство освоения уровня CEFR.</p>
+        </section>
+        <section class="surface pad stack"><h2>Карта знаний по темам</h2>
+          <p class="hint">Суммарный результат взвешен по проверенным баллам. Рекомендация отражает последнюю полностью проверенную работу при достаточном количестве разных вопросов и тестов.</p>
+          <div class="table-wrap knowledge-scroll"><table><thead><tr><th>Тема</th><th>За период</th><th>Последний тест</th><th>Изменение</th><th>Проверено</th><th>Рекомендация</th></tr></thead><tbody id="topic-rows"></tbody></table></div>
+          <div class="analytics-legend"><span class="pill high">80–100% · хорошо</span><span class="pill mid">60–&lt;80% · закрепить</span><span class="pill low">Менее 60% · повторить</span><span class="pill limited">Предварительно / мало данных</span></div>
+          <p class="hint">Для рекомендации нужны ≥ 2 работы с оценками, ≥ 3 разных проверенных вопроса в последней работе и полная проверка последней работы. Разница первого и последнего результата отображается только при полной проверке и ≥ 3 разных вопросов в каждом из двух тестов. Повтор вопроса не считается новым.</p>
+          <div id="topic-detail" class="topic-detail" hidden></div>
+        </section>
+        <section class="surface pad stack"><h2>История работ</h2><p class="hint">Открывайте работу для разбора конкретных ошибок. Отвязка убирает запись только из карточки, не удаляя работу или баллы.</p><div class="table-wrap knowledge-scroll"><table><thead><tr><th>Дата сдачи / работа</th><th>Результат</th><th>Проверено</th><th>Действия</th></tr></thead><tbody id="history-rows"></tbody></table></div></section>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog class="knowledge-dialog" aria-labelledby="rg-title" id="rg-dialog"><form id="rg-form">
+<h2 id="rg-title"></h2><p id="rg-note"></p><div id="rg-fields"></div>
+<p id="rg-error" role="alert" hidden></p>
+<div class="row report-actions"><button type="button" class="btn secondary" id="rg-cancel">Отмена</button><button id="rg-submit" type="submit" class="btn primary">Сохранить</button></div>
+</form></dialog>
+<dialog id="avatar-dialog" class="knowledge-dialog avatar-dialog">
+<form id="avatar-form" class="stack">
+<div class="row spread"><h2>Фото ученика</h2><button type="button" class="text-btn" id="avatar-close">Закрыть</button></div>
+<p id="avatar-owner" class="muted"></p>
+<div class="avatar-editor">
+<span id="avatar-current" class="profile-avatar avatar-large"></span>
+<canvas id="avatar-preview" width="192" height="192" aria-label="Предпросмотр нового фото" hidden></canvas>
+<div class="stack">
+<label class="field"><span>Выбрать изображение</span><input id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></label>
+<p class="hint">JPG, PNG или WebP до 12 МБ. Сохранится только небольшая обрезанная копия.</p>
+<div id="avatar-adjust" class="stack" hidden>
+<label class="field"><span>Масштаб</span><input type="range" id="avatar-zoom" min="1" max="3" step="0.05" value="1"></label>
+<label class="field"><span>Положение по горизонтали</span><input type="range" id="avatar-x" min="0" max="100" value="50"></label>
+<label class="field"><span>Положение по вертикали</span><input type="range" id="avatar-y" min="0" max="100" value="50"></label>
+</div>
+</div></div>
+<p class="hint">Фото видно преподавателю и самому ученику. Используйте фотографию с согласия ученика (для детей — родителя).</p>
+<p id="avatar-message" class="notice" role="status" hidden></p>
+<div class="row spread"><button type="button" class="btn secondary red" id="avatar-delete" hidden>Удалить фото</button><button type="submit" id="avatar-save" class="btn primary" disabled>Сохранить фото</button></div>
+</form></dialog>
+<dialog id="profile-dialog" class="knowledge-dialog">
+<form id="profile-form" class="stack">
+<div class="row spread"><h2 id="dialog-title">Карточка ученика</h2><button type="button" class="text-btn" id="close-dialog">Закрыть</button></div>
+<div id="profile-fields" class="stack">
+<label class="field"><span>Имя ученика</span><input id="profile-input-name" maxlength="120" placeholder="Имя и фамилия"></label>
+<label class="field"><span>Группа (необязательно)</span><input id="profile-input-group" list="roster-hints" maxlength="160" placeholder="Выбери или впиши группу"></label><datalist id="roster-hints"></datalist>
+</div>
+<div id="link-fields" class="stack"><p class="hint">Выберите только работы, которые выполнил именно этот ученик. Привязки сохраняются отдельно от оценок.</p>
+<div class="row spread"><input id="attempt-search" aria-label="Поиск непривязанных результатов" placeholder="Поиск имени, работы или группы"><button class="btn secondary" id="suggest" type="button">Предложить совпадения</button></div>
+<div id="attempt-list" class="attempt-list"></div><p id="selection-count" class="hint"></p></div>
+<p class="notice" id="dialog-error" role="alert" hidden></p>
+<div class="row spread"><button type="button" class="btn secondary red" id="delete-profile" hidden>Удалить пустую карточку</button><button type="submit" id="save-profile" class="btn primary">Сохранить</button></div>
+</form>
+</dialog>
+<dialog id="report-dialog" class="knowledge-dialog report-dialog">
+<form id="report-form" class="stack">
+<div class="row spread"><div><h2>Отчёт об успеваемости</h2><p class="muted">English with Antony · PDF</p></div><button type="button" class="text-btn" id="report-close">Закрыть</button></div>
+<label class="field"><span>Формат</span><select id="report-mode"><option value="individual">Персональный PDF</option><option value="group">Сводный PDF группы</option><option value="batch">Отдельный PDF каждому ученику (ZIP)</option></select></label>
+<p id="report-profile" class="notice" hidden></p>
+<label class="field" id="report-group-field"><span>Группа</span><select id="report-group"></select></label>
+<div class="report-options">
+<label class="field"><span>Предмет</span><select id="report-subject"></select></label>
+<label class="field"><span>Период</span><select id="report-period"><option value="0">За всё время</option><option value="7">Последние 7 дней</option><option value="30">Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option></select></label>
+</div>
+<label class="field" id="report-comment-field"><span>Комментарий преподавателя (необязательно)</span><textarea id="report-comment" rows="4" maxlength="2000" placeholder="Например, что хорошо получилось и что нужно повторить..."></textarea></label>
+<p id="report-privacy" class="hint"></p>
+<p id="report-message" class="notice" role="status" hidden></p>
+<div class="row spread"><button type="submit" id="report-submit" class="btn primary">Скачать PDF</button></div>
+</form></dialog>
+</body>
+</html>

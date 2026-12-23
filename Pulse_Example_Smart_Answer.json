@@ -1,0 +1,46 @@
+{
+  "format": "pulse-test",
+  "version": 1,
+  "title": "English with Antony — Smart Answer A2",
+  "subject": "Английский язык",
+  "showResults": false,
+  "questions": [
+    {
+      "type": "short", "instruction": "Напишите множественное число слова. Учитывайте регистр.",
+      "prompt": "child", "answer": "children", "points": 1, "topic": "Plural nouns",
+      "difficulty": "Easy", "grading": {"mode": "strict", "criteria": "Точное написание строчными буквами."},
+      "focus": "Неправильное множественное число", "explanation": "Child имеет неправильную форму множественного числа children."
+    },
+    {
+      "type": "blank", "instruction": "Впишите отрицательную форму. Допускается сокращение.",
+      "prompt": "There ___ any milk left.", "answer": "isn't", "alternatives": ["is not"],
+      "points": 1, "topic": "There is / There are", "difficulty": "Easy",
+      "grading": {"mode": "flexible", "criteria": "Отрицание с неисчисляемым существительным."},
+      "focus": "Отрицательная форма there is", "explanation": "Milk — неисчисляемое существительное; нужна форма is not или isn't."
+    },
+    {
+      "type": "short", "instruction": "Переведите, используя There is / There are.",
+      "prompt": "В холодильнике немного молока.",
+      "answer": "There is some milk in the fridge.",
+      "alternatives": ["There is a little milk in the refrigerator.", "There is a little milk in the fridge.", "There is some milk in the refrigerator."],
+      "points": 2, "topic": "There is / There are", "difficulty": "Medium",
+      "grading": {"mode": "intelligent", "criteria": "Сохранить смысл, использовать there is, правильно оформить место и количество. Допустимы естественные эквиваленты."},
+      "focus": "There is с неисчисляемым существительным", "explanation": "Milk неисчисляемое, поэтому there is; in the fridge — местонахождение."
+    },
+    {
+      "type": "short", "instruction": "Исправьте ошибку, перепишите всё предложение.",
+      "prompt": "There are a bottle of water on the table.",
+      "answer": "There is a bottle of water on the table.", "points": 2,
+      "topic": "Quantity expressions", "difficulty": "Medium",
+      "grading": {"mode": "intelligent", "criteria": "Сохранять исходный смысл. Исправить согласование с a bottle. Допустить естественное сокращение there's."},
+      "focus": "Согласование с единицей измерения", "explanation": "A bottle — единственное число; there is."
+    },
+    {
+      "type": "open", "instruction": "Напишите два предложения о своей комнате. Используйте There is и There are.",
+      "prompt": "Describe your room.", "answer": "There is a lamp on the desk. There are two chairs by the window.",
+      "points": 4, "topic": "There is / There are", "difficulty": "Medium",
+      "grading": {"mode": "intelligent", "criteria": "По 2 балла за каждое осмысленное грамматически верное предложение с требуемой конструкцией: одно с there is, другое с there are. Не считать образец единственно допустимым."},
+      "focus": "Самостоятельное составление предложений", "explanation": "There is описывает наличие одного предмета или неисчисляемого вещества; there are — нескольких предметов."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#305bed">
+  <title>English with Antony · Импорт теста</title>
+  <link rel="icon" href="/pulse.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/import.css">
+  <script defer src="/import.js"></script>
+<link rel="stylesheet" href="/teacher-nav.css">
+<script defer src="/advanced-formats.js"></script><script defer src="/app.js"></script></head>
+<body>
+<div id="pulse-teacher-header" data-section="/"></div><span id="teacher-name" hidden></span>
+<main class="wrap main import-page">
+  <a class="text-btn" href="/">← К работам</a>
+  <div class="import-heading stack">
+    <h1>Импорт готового теста</h1>
+    <p class="muted">Загрузите подготовленный ChatGPT файл JSON. Вопросы, ответы и объяснения сразу попадут в новый черновик без Ollama.</p>
+  </div>
+  <p id="access" class="notice" role="status">Проверяем доступ к кабинету…</p>
+  <section id="workspace" hidden class="import-layout">
+    <div class="surface pad stack">
+      <h2>Загрузить тест</h2>
+      <label class="import-drop" id="drop" for="file">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>
+        <strong id="file-name">Выберите или перетащите JSON</strong>
+        <small>Pulse Test v1 · до 1 МБ · 100 вопросов</small>
+        <input type="file" id="file" accept=".json,application/json">
+      </label>
+      <details id="paste-panel">
+        <summary>Вставить JSON вручную</summary>
+        <label class="field"><span>Текст JSON</span><textarea id="raw" rows="7" spellcheck="false" placeholder='{"format":"pulse-test","version":1,...}'></textarea></label>
+      </details>
+      <div id="error" class="notice warn" role="alert" hidden></div>
+      <button type="button" class="btn primary" id="validate" disabled>Проверить файл</button>
+      <div class="import-links">
+        <a class="text-btn" href="/Pulse_Example_Test.json" download>Скачать пример теста</a>
+        <a class="text-btn" href="/Pulse_Example_Advanced_Test.json" download>Скачать пример новых форматов</a>
+        <a class="text-btn" href="/Pulse_Test_Format.txt" download>Формат для ChatGPT</a>
+        <button type="button" class="text-btn" id="sample">Загрузить пример</button>
+      </div>
+    </div>
+    <aside class="surface pad stack import-aside">
+      <h3>Что будет импортировано</h3>
+      <ul>
+        <li>Название, предмет и класс</li>
+        <li>Все 7 типов заданий и баллы</li>
+        <li>Правильные ответы и объяснения</li>
+        <li>Темы, сложность и страницы источника</li>
+      </ul>
+      <div class="notice">Проверка файла проверяет структуру, а не достоверность грамматики. Тест сохраняется только как черновик и не публикуется автоматически.</div>
+      <p class="hint">Файл обрабатывается на этом компьютере. Для импорта не нужен API или запуск Ollama.</p>
+    </aside>
+    <section id="preview" class="surface pad stack" hidden aria-labelledby="preview-title">
+      <div class="row spread import-preview-title">
+        <h2 id="preview-title">Предварительный просмотр</h2>
+        <span class="import-ok">Структура корректна</span>
+      </div>
+      <h3 id="test-title"></h3>
+      <p id="meta" class="muted"></p>
+      <div id="warnings" class="notice warn" hidden></div>
+      <div class="row spread import-count">
+        <strong id="count"></strong>
+        <button type="button" class="text-btn" id="toggle">Свернуть все вопросы</button>
+      </div>
+      <div id="question-list" class="stack"></div>
+      <div class="import-finish stack">
+        <label class="row import-review"><input type="checkbox" id="reviewed"><span>Я проверил формулировки, правильные ответы и объяснения всех вопросов.</span></label>
+        <p class="hint">Без этой отметки вопросы потребуют ручного подтверждения в редакторе перед публикацией.</p>
+        <button type="button" class="btn primary" id="create">Создать черновик и открыть редактор</button>
+      </div>
+    </section>
+  </section>
+</main>
+</body>
+</html>

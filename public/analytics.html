@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#305bed">
+  <title>English with Antony · Аналитика по темам</title>
+  <link rel="icon" href="/pulse.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/analytics.css">
+  <script defer src="/analytics-core.js"></script>
+  <script defer src="/analytics.js"></script>
+<link rel="stylesheet" href="/teacher-nav.css">
+<script defer src="/advanced-formats.js"></script><script defer src="/app.js"></script></head>
+<body>
+<div id="pulse-teacher-header" data-section="/reports"></div>
+<main class="wrap main analytics">
+  <div class="row spread"><a class="back" id="back" href="/">← К работам</a><a class="text-btn" href="/import.html">Импорт теста</a></div>
+  <div class="analytics-heading">
+    <div class="stack heading-text">
+      <h1>Аналитика по темам</h1>
+      <p id="work-title" class="muted"></p>
+    </div>
+    <div class="row analytics-actions">
+      <span class="badge" id="live">Подключение…</span>
+      <a class="btn secondary" id="knowledge-link" href="/knowledge.html">Динамика знаний</a>
+      <button class="btn secondary" id="refresh" type="button">Обновить</button>
+      <button class="btn secondary" id="export" type="button" disabled>Скачать CSV</button>
+    </div>
+  </div>
+  <p class="notice" id="message" role="status">Загрузка результатов…</p>
+  <section id="dashboard" hidden class="stack analytics-dashboard">
+    <div class="surface pad analytics-filters">
+      <label class="field"><span>Участники</span><select id="scope"><option value="submitted">Сдавшие работу</option><option value="all">Все участники (включая незавершённые)</option></select></label>
+      <label class="field"><span>Отчёт</span><select id="student"><option value="">Вся группа</option></select></label>
+      <label class="analytics-check"><input type="checkbox" id="demo"> Включить учебные примеры</label>
+    </div>
+    <section class="surface pad stack remediation" id="remediation">
+      <div class="row spread remediation-title"><h2>Персональная работа над ошибками</h2></div>
+      <p class="hint" id="rem-hint">Выберите конкретного ученика в поле «Отчёт» выше.</p>
+      <div id="rem-controls" class="stack" hidden>
+        <div class="rem-options">
+          <label class="field"><span>Темы</span><select id="rem-topics"><option value="3">Три слабейшие темы с ошибками</option><option value="0">Все темы с ошибками</option></select></label>
+          <label class="field"><span>До заданий</span><input id="rem-count" type="number" min="1" max="40" step="1" value="10"></label>
+          <label class="field"><span>Режим подбора</span><select id="rem-mode"><option value="mixed">Другие задания + повторение ошибок</option><option value="repeat">Только ошибочные и частичные ответы</option></select></label>
+        </div>
+        <p class="hint">Подбор из проверенных работ того же предмета и класса/группы. При нехватке других заданий повторяются исходные ошибки. Неоценённые задания не считаются ошибками.</p>
+        <div class="row remediation-buttons"><button class="btn primary" id="rem-prepare" type="button">Подготовить тест</button></div>
+      </div>
+      <p id="rem-message" class="notice" role="status" hidden></p>
+      <div class="stack" id="rem-preview" hidden>
+        <h3>План нового теста</h3>
+        <div class="rem-summary" id="rem-summary"></div>
+        <div class="table-wrap analytics-scroll"><table class="rem-table"><thead><tr><th>Тема</th><th>Результат</th><th>Ошибки</th><th>Другие</th><th>Повтор</th></tr></thead><tbody id="rem-rows"></tbody></table></div>
+        <p class="hint" id="rem-note"></p>
+        <details class="rem-details"><summary>Просмотреть выбранные задания</summary><div id="rem-questions" class="stack"></div></details>
+        <p class="hint">Создаётся отдельный черновик, без автоматической публикации. В редакторе можно изменить задания, затем опубликовать и отправить ссылку ученику.</p>
+        <div class="row remediation-buttons"><button class="btn primary" id="rem-create" type="button">Создать черновик и открыть редактор</button></div>
+      </div>
+    </section>
+    <div class="analytics-kpis" id="kpis"></div>
+    <p class="hint" id="missing-topic"></p>
+    <section class="surface pad stack">
+      <div class="row spread analytics-section-title">
+        <h2>Результаты по темам</h2>
+        <label class="field sort-field"><span>Сортировка</span><select id="sort"><option value="weak">Сначала слабые</option><option value="alpha">По названию</option><option value="order">По порядку теста</option></select></label>
+      </div>
+      <p class="hint">Процент = набранные баллы / максимум за оценённые задания. Неотвеченные и ожидающие проверки задания не снижают этот процент. Для группы суммируются баллы всех выбранных участников.</p>
+      <div class="table-wrap analytics-scroll"><table class="topic-table"><thead><tr><th>Тема</th><th>Результат</th><th>Проверено</th><th>Ошибки</th><th>Частично</th><th>На проверке</th><th>Без ответа</th><th>Оценка темы</th></tr></thead><tbody id="topic-rows"></tbody></table></div>
+      <div class="analytics-legend"><span class="pill high">80–100% · хорошо</span><span class="pill mid">60–&lt;80% · закрепить</span><span class="pill low">Менее 60% · повторить</span><span class="pill limited">Менее 3 оценённых вопросов · мало данных</span><span class="pill none">Нет оценок</span></div>
+      <p class="hint">Пороги — ориентиры для преподавателя, а не итоговая оценка уровня. При неполной проверке вывод предварительный. «Без темы» не является учебной темой.</p>
+    </section>
+    <section class="surface pad stack" id="heat-section">
+      <h2>Карта ошибок группы</h2>
+      <p class="hint">Нажмите на ячейку, чтобы открыть результаты ученика по теме. В ячейке — процент и число оценённых заданий из всех по теме.</p>
+      <div class="table-wrap analytics-scroll"><table class="heat-table" id="heat"></table></div>
+    </section>
+    <section id="details" class="surface pad stack" tabindex="-1" hidden>
+      <div class="row spread"><h2 id="detail-title">Разбор темы</h2><button class="text-btn" id="clear-detail" type="button">Закрыть</button></div>
+      <p id="detail-context" class="muted"></p>
+      <label class="analytics-check"><input type="checkbox" id="errors-only" checked> Только ошибки, частичные и непроверенные ответы</label>
+      <div id="detail-list" class="stack"></div>
+    </section>
+  </section>
+</main>
+</body>
+</html>

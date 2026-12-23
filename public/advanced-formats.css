@@ -1,0 +1,19 @@
+.advanced-editor-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center}
+.advanced-index{display:grid;place-content:center;background:#eef2ff;color:#3257cf;border-radius:8px;width:29px;height:29px;font-weight:700}
+.advanced-gap-key,.advanced-match-settings{background:#f6f8fc;border:1px solid #e4e9f3;border-radius:12px;padding:12px}
+.advanced-match-settings input[type=checkbox]{width:auto;flex:none}
+.advanced-order-bank,.advanced-order-target{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-radius:12px}
+.advanced-order-bank{background:#f5f7fc}
+.advanced-order-target{border:1px dashed #a5b6da;min-height:90px;background:#fff}
+.advanced-token,.advanced-selected-token button{font:inherit;cursor:pointer;border:1px solid #d4dcef;border-radius:8px;padding:9px 12px;background:white;color:#17284e;overflow-wrap:anywhere;max-width:100%}
+.advanced-token:disabled{opacity:.4;cursor:default}
+.advanced-selected-token{display:flex;flex-direction:column;max-width:100%;gap:3px}
+.advanced-selected-token>button{background:#e8efff;border-color:#9bb5ff;font-weight:600}
+.advanced-token-arrows{display:flex;gap:3px}
+.advanced-token-arrows button{flex:1;padding:3px 7px;font-size:12px;min-width:28px}
+.advanced-token-arrows button:disabled{opacity:.3}
+.advanced-gap-sentence{font-size:1.1rem;line-height:2.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.advanced-gap-sentence input.advanced-inline-gap{width:clamp(100px,25vw,190px);display:inline-block;margin:3px 6px;vertical-align:middle;padding:8px 10px;min-width:0}
+.advanced-answer{min-width:0}
+.advanced-token:focus-visible,.advanced-selected-token button:focus-visible,.advanced-inline-gap:focus-visible{outline:2px solid #345dff;outline-offset:2px}
+@media(max-width:480px){.advanced-order-bank,.advanced-order-target{padding:9px;gap:6px}.advanced-token,.advanced-selected-token>button{padding:8px 9px}.advanced-gap-sentence input.advanced-inline-gap{width:130px;max-width:90%}.advanced-gap-sentence{font-size:1rem}}

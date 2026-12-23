@@ -1,0 +1,616 @@
+{
+  "format": "pulse-test",
+  "version": 1,
+  "title": "English with Antony — Module 01 | Банк дополнительных заданий A2–B1 (32)",
+  "subject": "Английский язык",
+  "group": "Adults — Pre-Intermediate",
+  "color": "teal",
+  "showResults": false,
+  "questions": [
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "There is no toilet paper left at home. Which expression means that your supply is finished?",
+      "options": [
+        "We’ve run out of toilet paper.",
+        "We’ve placed an order for toilet paper.",
+        "We’ve paid for toilet paper.",
+        "We’ve checked the price of toilet paper."
+      ],
+      "answer": "We’ve run out of toilet paper.",
+      "points": 1,
+      "topic": "Vocabulary & lexical chunks",
+      "difficulty": "Medium",
+      "focus": "Run out of",
+      "explanation": "Run out of something — полностью израсходовать запас, остаться без чего-либо.",
+      "page": 20,
+      "source": "run out of"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The store offers a temporary discount today. You decide to use this opportunity before it ends. What are you doing?",
+      "options": [
+        "running out of groceries",
+        "taking advantage of a special offer",
+        "crossing something off the list",
+        "paying full price"
+      ],
+      "answer": "taking advantage of a special offer",
+      "points": 1,
+      "topic": "Vocabulary & lexical chunks",
+      "difficulty": "Medium",
+      "focus": "Take advantage of a special offer",
+      "explanation": "Take advantage of a special offer — воспользоваться спецпредложением.",
+      "page": 20,
+      "source": "take advantage of a special offer"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "I left my tote bag at home, so I need ___ reusable bag for these groceries. (Ровно одна сумка.)",
+      "options": [
+        "a",
+        "many",
+        "an",
+        "two"
+      ],
+      "answer": "a",
+      "points": 1,
+      "topic": "Countable / Uncountable nouns",
+      "difficulty": "Medium",
+      "focus": "A/an перед согласным звуком",
+      "explanation": "Reusable начинается с согласного звука /r/, поэтому a reusable bag. Two и many требуют множественного числа.",
+      "page": 3,
+      "source": "a reusable bag / an onion"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "You are thirsty at a friend’s house. Politely ask for a drink of water.",
+      "options": [
+        "Could I have an water, please?",
+        "Could I have many water, please?",
+        "Could I have some water, please?",
+        "Could I have a few water, please?"
+      ],
+      "answer": "Could I have some water, please?",
+      "points": 1,
+      "topic": "Some / Any / No",
+      "difficulty": "Medium",
+      "focus": "Some в вежливой просьбе",
+      "explanation": "В вежливой просьбе о напитке естественно использовать some; water как вещество неисчисляемое.",
+      "page": 22,
+      "source": "Could I have some water, please?"
+    },
+    {
+      "type": "blank",
+      "instruction": "Впишите недостающее выражение. Только ответ, без точки.",
+      "prompt": "The store was crowded yesterday. There were ___ people in line. (Впишите выражение с lot или lots, означающее «много».)",
+      "answer": "a lot of",
+      "alternatives": [
+        "lots of"
+      ],
+      "points": 1,
+      "topic": "Much / Many / A lot of",
+      "difficulty": "Medium",
+      "focus": "A lot of / lots of перед существительным",
+      "explanation": "Оба выражения a lot of / lots of сочетаются с people во множественном числе.",
+      "page": 34,
+      "source": "a lot of / lots of + множественное число или неисчисляемое."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The recipe calls for one jar of jam. Which expression gives the right quantity?",
+      "options": [
+        "a jar of jam",
+        "a jar jam",
+        "a jars of jam",
+        "a jam of jar"
+      ],
+      "answer": "a jar of jam",
+      "points": 1,
+      "topic": "Quantity expressions",
+      "difficulty": "Medium",
+      "focus": "Jar of jam",
+      "explanation": "Одна банка: a jar of jam. После a существительное jar в единственном числе.",
+      "page": 10,
+      "source": "a slice of cheese / a bag of rice ломтик сыра / пакет риса a jar of jam / a bar of chocolate банка варенья / плитка шоколада a roll of paper towels / a can of soda рулон бумажных полотенец / банка газировки"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The order includes two regular cartons of milk. Choose the phrase that names those two packages.",
+      "options": [
+        "two carton of milk",
+        "two cartons of milk",
+        "two cartons of milks",
+        "two cartons milk"
+      ],
+      "answer": "two cartons of milk",
+      "points": 1,
+      "topic": "Quantity expressions",
+      "difficulty": "Medium",
+      "focus": "Carton of milk",
+      "explanation": "После two счётная единица cartons во множественном числе, затем of milk; milk — вещество.",
+      "page": 10,
+      "source": "a loaf of bread / a carton of milk"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "Eight guests are coming, but we only have six paper cups. Which sentence describes the problem?",
+      "options": [
+        "We have enough cups.",
+        "We have plenty of cups.",
+        "We don’t have enough cups.",
+        "We have too many cups."
+      ],
+      "answer": "We don’t have enough cups.",
+      "points": 1,
+      "topic": "Enough / Plenty of / Too much / Too many",
+      "difficulty": "Medium",
+      "focus": "Not enough: меньше необходимого",
+      "explanation": "Нужно восемь, имеется шесть: not enough cups — чашек недостаточно.",
+      "page": 55,
+      "source": "ENOUGH = достаточно; NOT ENOUGH = недостаточно"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "We have ___ time before the deadline, so finishing the report will be difficult. (Подчеркните нехватку времени.)",
+      "options": [
+        "a few",
+        "few",
+        "little",
+        "a little"
+      ],
+      "answer": "little",
+      "points": 1,
+      "topic": "Few / A few / Little / A little",
+      "difficulty": "Medium",
+      "focus": "Little: малое количество неисчисляемого",
+      "explanation": "Little time подчёркивает малое количество времени; a little — наличие некоторого количества.",
+      "page": 47,
+      "source": "little / a little + неисчисляемое существительное."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "There are ___ buses after midnight, so it is difficult to get home. (Подчеркните именно малое, ограниченное число автобусов.)",
+      "options": [
+        "a little",
+        "few",
+        "a few",
+        "little"
+      ],
+      "answer": "few",
+      "points": 1,
+      "topic": "Few / A few / Little / A little",
+      "difficulty": "Medium",
+      "focus": "Few: мало исчисляемых",
+      "explanation": "Few buses — мало автобусов; few подчёркивает ограниченное число, a few — наличие нескольких.",
+      "page": 46,
+      "source": "Few — акцент на малом числе; a few — акцент на наличии нескольких предметов."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "I received 90 messages this morning, including dozens of unnecessary ones. I have ___ messages to read. (Их чрезмерно много.)",
+      "options": [
+        "too much",
+        "too many",
+        "a little",
+        "not enough"
+      ],
+      "answer": "too many",
+      "points": 1,
+      "topic": "Enough / Plenty of / Too much / Too many",
+      "difficulty": "Medium",
+      "focus": "Too many с исчисляемым plural",
+      "explanation": "Messages исчисляемое существительное во множественном числе; too many выражает нежелательный избыток.",
+      "page": 57,
+      "source": "I have too many bills to pay."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "I take the bus to work, so I don’t spend ___ money on gas.",
+      "options": [
+        "few",
+        "a few",
+        "many",
+        "much"
+      ],
+      "answer": "much",
+      "points": 1,
+      "topic": "Much / Many / A lot of",
+      "difficulty": "Medium",
+      "focus": "Much в отрицании с cash",
+      "explanation": "Money неисчисляемое; much естественно в отрицании, а many/few/a few требуют множественного числа.",
+      "page": 33,
+      "source": "We don’t carry much cash."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "Before we cleaned the kitchen yesterday, there ___ some flour on the counter.",
+      "options": [
+        "was",
+        "are",
+        "were",
+        "has"
+      ],
+      "answer": "was",
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Medium",
+      "focus": "There was с неисчисляемым",
+      "explanation": "Flour в этом значении неисчисляемое; yesterday и before we cleaned указывают на прошлое, поэтому there was.",
+      "page": 5,
+      "source": "There was some food in the freezer."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "You need two bags of rice for a family dinner. Choose the correct English phrase.",
+      "options": [
+        "two bags of rices",
+        "two bags rice",
+        "two bags of rice",
+        "two bag of rice"
+      ],
+      "answer": "two bags of rice",
+      "points": 1,
+      "topic": "Quantity expressions",
+      "difficulty": "Medium",
+      "focus": "Bag of rice",
+      "explanation": "После two упаковка bags во множественном числе; для содержимого используется of rice. Rice здесь неисчисляемое.",
+      "page": 10,
+      "source": "a slice of cheese / a bag of rice ломтик сыра / пакет риса a jar of jam / a bar of chocolate банка варенья / плитка шоколада a roll of paper towels / a can of soda рулон бумажных полотенец / банка газировки"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "A: How ___ people are coming to the meeting?\nB: About twelve.",
+      "options": [
+        "a lot of",
+        "much",
+        "little",
+        "many"
+      ],
+      "answer": "many",
+      "points": 1,
+      "topic": "Much / Many / A lot of",
+      "difficulty": "Medium",
+      "focus": "How many + счётная упаковка",
+      "explanation": "People — исчисляемое существительное во множественном числе: how many people.",
+      "page": 32,
+      "source": "Мы считаем cartons, а не milk."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "There is ___ milk in the fridge, so I can add some to my tea. (Подчеркните, что некоторое количество молока есть.)",
+      "options": [
+        "little",
+        "few",
+        "a few",
+        "a little"
+      ],
+      "answer": "a little",
+      "points": 1,
+      "topic": "Few / A few / Little / A little",
+      "difficulty": "Medium",
+      "focus": "A little: наличие небольшого количества",
+      "explanation": "A little milk — немного молока, акцент на его наличии. Milk здесь неисчисляемое.",
+      "page": 47,
+      "source": "I have a little free time."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "We bought a desk and two chairs for our new office. Which sentence is grammatically correct in standard English?",
+      "options": [
+        "We bought three new furniture.",
+        "We bought some new furnitures.",
+        "We bought some new furniture.",
+        "We bought a new furniture."
+      ],
+      "answer": "We bought some new furniture.",
+      "points": 1,
+      "topic": "Countable / Uncountable nouns",
+      "difficulty": "Medium",
+      "focus": "Неисчисляемое furniture и единицы piece",
+      "explanation": "Furniture — неисчисляемое существительное. Some new furniture подходит; отдельные предметы можно считать как pieces of furniture.",
+      "page": 4,
+      "source": "three pieces of furniture"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "There are 12 eggs in each carton. You buy two cartons. Which expression means exactly 24 eggs?",
+      "options": [
+        "two dozen eggs",
+        "two dozen of eggs",
+        "two dozen egg",
+        "two dozens eggs"
+      ],
+      "answer": "two dozen eggs",
+      "points": 1,
+      "topic": "Quantity expressions",
+      "difficulty": "Medium",
+      "focus": "Dozen после точного числа",
+      "explanation": "После точного числа dozen не получает -s; eggs — множественное число, of не нужен.",
+      "page": 13,
+      "source": "После точного числа dozen без -s; перед eggs не ставим of."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The order has arrived. There ___ three packages waiting at reception right now.",
+      "options": [
+        "has",
+        "is",
+        "are",
+        "was"
+      ],
+      "answer": "are",
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Medium",
+      "focus": "Множественное число",
+      "explanation": "Three packages — множественное число, right now указывает на настоящее: there are.",
+      "page": 5,
+      "source": "There are three eggs left."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "I stopped at the bakery and bought ___ bread for tomorrow. (Купил некоторое количество хлеба, не называя точное количество.)",
+      "options": [
+        "no",
+        "some",
+        "many",
+        "any"
+      ],
+      "answer": "some",
+      "points": 1,
+      "topic": "Some / Any / No",
+      "difficulty": "Medium",
+      "focus": "Some в нейтральном утверждении",
+      "explanation": "Some + неисчисляемое bread передаёт неопределённое ненулевое количество в обычном утверждении.",
+      "page": 22,
+      "source": "some + исчисляемое во мн. числе (some eggs) или неисчисляемое (some milk)."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "I know ___ people at the conference, so I have someone to talk to. (Подчеркните наличие нескольких знакомых.)",
+      "options": [
+        "a little",
+        "little",
+        "few",
+        "a few"
+      ],
+      "answer": "a few",
+      "points": 1,
+      "topic": "Few / A few / Little / A little",
+      "difficulty": "Medium",
+      "focus": "A few: несколько",
+      "explanation": "A few people — несколько знакомых; a few подчёркивает их наличие.",
+      "page": 46,
+      "source": "I have a few bills to pay today."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "This soup is so salty that I can hardly eat it. I added ___ salt. (Чрезмерно много.)",
+      "options": [
+        "too many",
+        "not enough",
+        "a few",
+        "too much"
+      ],
+      "answer": "too much",
+      "points": 1,
+      "topic": "Enough / Plenty of / Too much / Too many",
+      "difficulty": "Medium",
+      "focus": "Too much с неисчисляемым money",
+      "explanation": "Salt как продукт неисчисляемое; too much salt означает чрезмерное количество соли.",
+      "page": 57,
+      "source": "I spend too much money on clothes."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "You cannot find your receipt. Ask whether a receipt is in the bag.",
+      "options": [
+        "Is a there receipt in the bag?",
+        "Has there a receipt in the bag?",
+        "Are there a receipt in the bag?",
+        "Is there a receipt in the bag?"
+      ],
+      "answer": "Is there a receipt in the bag?",
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Medium",
+      "focus": "Вопрос Is there",
+      "explanation": "Общий вопрос о наличии одного исчисляемого предмета: Is there a + существительное?",
+      "page": 5,
+      "source": "There is a receipt on the table."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The shoes were not discounted. I bought them at their regular price. Which expression describes what I did?",
+      "options": [
+        "I paid full price.",
+        "I ran out of shoes.",
+        "I got a discount.",
+        "I compared prices."
+      ],
+      "answer": "I paid full price.",
+      "points": 1,
+      "topic": "Vocabulary & lexical chunks",
+      "difficulty": "Medium",
+      "focus": "Pay full price",
+      "explanation": "Pay full price — заплатить полную цену, без скидки. Другие варианты не обозначают это.",
+      "page": 20,
+      "source": "be on sale / pay full price"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The ticket costs $10, and I have $100 available for the trip. Which sentence presents my money as an ample, welcome amount?",
+      "options": [
+        "I have little money for the ticket.",
+        "I have too little money for the ticket.",
+        "I have too much money for the ticket.",
+        "I have plenty of money for the ticket."
+      ],
+      "answer": "I have plenty of money for the ticket.",
+      "points": 1,
+      "topic": "Enough / Plenty of / Too much / Too many",
+      "difficulty": "Medium",
+      "focus": "Plenty of: достаток с запасом",
+      "explanation": "Plenty of money подчёркивает достаток с запасом. Too much — нежелательный избыток, little/too little — малое или недостаточное количество.",
+      "page": 56,
+      "source": "plenty of + неисчисляемое: plenty of meat, plenty of time, plenty of money."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The bus is completely full. There are ___ seats left at all.",
+      "options": [
+        "no",
+        "any",
+        "some",
+        "a"
+      ],
+      "answer": "no",
+      "points": 1,
+      "topic": "Some / Any / No",
+      "difficulty": "Medium",
+      "focus": "No + plural",
+      "explanation": "No seats обозначает полное отсутствие мест. Any для нейтрального отрицания потребовало бы aren’t; some утверждает наличие.",
+      "page": 24,
+      "source": "There are no eggs left."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The balcony is empty. Which sentence correctly describes it in standard English?",
+      "options": [
+        "There don’t any chairs on the balcony.",
+        "There aren’t any chairs on the balcony.",
+        "There aren’t some chair on the balcony.",
+        "There isn’t any chairs on the balcony."
+      ],
+      "answer": "There aren’t any chairs on the balcony.",
+      "points": 1,
+      "topic": "There is / There are",
+      "difficulty": "Medium",
+      "focus": "Отрицание there aren’t",
+      "explanation": "Chairs — множественное число; стандартное отрицание: there aren’t any chairs.",
+      "page": 28,
+      "source": "There aren’t any eggs. / There are no eggs."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "You have put a pizza in the oven. You need a reminder in 15 minutes. What do you do?",
+      "options": [
+        "set the timer",
+        "pay the utility bill",
+        "preheat the oven",
+        "submit meter readings"
+      ],
+      "answer": "set the timer",
+      "points": 1,
+      "topic": "Vocabulary & lexical chunks",
+      "difficulty": "Medium",
+      "focus": "Set the timer",
+      "explanation": "Set the timer — установить таймер. Preheat the oven означает предварительно разогреть духовку.",
+      "page": 44,
+      "source": "set the timer"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "The recipe says to add sugar, but it doesn’t say the amount. What do you ask?",
+      "options": [
+        "How many sugar do we need?",
+        "How much sugar do we need?",
+        "How many sugar does we need?",
+        "How much sugars do we need?"
+      ],
+      "answer": "How much sugar do we need?",
+      "points": 1,
+      "topic": "Much / Many / A lot of",
+      "difficulty": "Medium",
+      "focus": "How much + uncountable",
+      "explanation": "Sugar в данном контексте неисчисляемое. О количестве спрашивают how much sugar.",
+      "page": 33,
+      "source": "How much milk do we need?"
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "All the seats in this waiting area are free. The receptionist says, “You may choose ___ seat. It doesn’t matter which one.”",
+      "options": [
+        "many",
+        "any",
+        "a few",
+        "no"
+      ],
+      "answer": "any",
+      "points": 1,
+      "topic": "Some / Any / No",
+      "difficulty": "Medium",
+      "focus": "Any в значении свободного выбора",
+      "explanation": "Any + существительное в единственном числе здесь означает любой из доступных вариантов.",
+      "page": 23,
+      "source": "You can use any checkout."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "Three coworkers are ordering one coffee each at a café. Which request is natural in American English?",
+      "options": [
+        "Could we get a three coffees to go?",
+        "Could we get three coffee to go?",
+        "Could we get three coffees to go?",
+        "Could we get three pieces of coffee to go?"
+      ],
+      "answer": "Could we get three coffees to go?",
+      "points": 1,
+      "topic": "Countable / Uncountable nouns",
+      "difficulty": "Medium",
+      "focus": "Countability in context: порции coffee",
+      "explanation": "В кафе coffees может обозначать отдельные порции кофе; three coffees to go — три кофе с собой.",
+      "page": 5,
+      "source": "I drink coffee every morning. / Two coffees, please."
+    },
+    {
+      "type": "choice",
+      "instruction": "Выберите один правильный ответ.",
+      "prompt": "My manager gave me one useful suggestion about the interview. Which phrase uses the noun advice correctly to express exactly one suggestion?",
+      "options": [
+        "one advice",
+        "an advice",
+        "a piece of advice",
+        "a piece of advices"
+      ],
+      "answer": "a piece of advice",
+      "points": 1,
+      "topic": "Countable / Uncountable nouns",
+      "difficulty": "Medium",
+      "focus": "Advice: отдельная единица",
+      "explanation": "Advice неисчисляемое; одну единицу обозначаем a piece of advice. Само advice не получает артикль a/an или окончание -s.",
+      "page": 4,
+      "source": "Advice, information, furniture, luggage, homework — неисчисляемые."
+    }
+  ]
+}

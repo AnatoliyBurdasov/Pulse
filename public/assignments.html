@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English with Antony · Назначения</title><link rel="icon" href="/pulse.svg">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cabinet.css">
+<script defer src="/assignments.js"></script><link rel="stylesheet" href="/teacher-nav.css">
+<script defer src="/advanced-formats.js"></script><script defer src="/app.js"></script></head>
+<body>
+<div id="pulse-teacher-header" data-section="/students"></div>
+<main class="cabinet-wrap cb-main stack">
+<div class="cb-heading"><div><a class="back" href="/knowledge.html">← К профилям учеников</a><h1>Назначение заданий</h1><p class="muted">Работы появятся в личном кабинете выбранного ученика после публикации.</p></div><button id="refresh" class="btn secondary">Обновить</button></div>
+<p id="message" class="cb-notice" role="status">Загружаем…</p>
+<div id="workspace" hidden class="stack">
+<section class="surface cb-pad stack"><h2>Ученик</h2><label class="field"><span>Постоянный профиль</span><select id="profile"></select></label><p id="access" class="muted"></p>
+<div class="stack"><h3>Ссылка для входа в кабинет</h3><div class="cb-admin-link"><input id="cabinet-url" readonly aria-label="Ссылка на кабинет ученика"><button id="copy" class="btn primary" type="button">Скопировать</button><a class="btn secondary" target="_blank" rel="noopener" href="/cabinet">Проверить на Mac</a></div><p id="url-help" class="muted"></p></div>
+</section>
+<section class="surface cb-pad stack"><div class="row spread"><h2>Назначенные работы</h2><a href="/homework.html" class="btn secondary">Журнал ДЗ</a></div>
+<form id="homework-form" class="stack cb-hw-form" hidden>
+<h3 id="hw-title">Настройки ДЗ</h3>
+<label class="field"><span>Сдать до (местное время на вашем компьютере)</span><input type="datetime-local" id="hw-due"></label>
+<p class="muted">Пустой срок — без ограничения по времени.</p>
+<label class="field"><span>Количество попыток</span><select id="hw-attempts"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+<label class="cb-show"><input type="checkbox" id="hw-late" checked> Принимать после срока (отмечать как сдано с опозданием)</label>
+<p id="hw-lock" class="muted">После начала работы количество попыток фиксируется.</p>
+<div class="row"><button class="btn primary" type="submit" id="hw-save">Сохранить ДЗ</button><button class="btn secondary" type="button" id="hw-disable" hidden>Отключить ДЗ</button><button class="btn secondary" type="button" id="hw-cancel">Отмена</button></div>
+</form><div id="assigned"></div></section>
+<section class="surface cb-pad stack"><h2>Добавить работу</h2><p class="muted">Назначение делает работу закрытой для гостей: только выбранные профили могут войти. Общие работы с участниками не доступны — создайте копию. Черновик появится у ученика только после публикации.</p><label class="field"><span>Поиск</span><input id="search" placeholder="Название или предмет"></label><div id="available"></div></section>
+</div>
+</main></body></html>
