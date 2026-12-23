@@ -10,6 +10,8 @@ test("тип работы определяется по сроку сдачи, �
     [{ title: "Тест по Past Simple" }, "test"], [{ title: "Контрольная работа" }, "test"], [{ title: "Unit test 1" }, "test"],
     [{ title: "Unit 5", control: { mode: "exam" } }, "test"],
     [{ title: "Разминка" }, "class"], [{ title: "Работа над ошибками: тест" }, "training"],
+    [{ title: "Домашняя работа 5" }, "homework"], [{ title: "Домашка" }, "homework"], [{ title: "Домашние задания: еда" }, "homework"],
+    [{ title: "Аудирование A2: домашние питомцы" }, ""], [{ title: "Домашние животные" }, ""], [{ title: "Домашние работники" }, ""],
     [{ title: "Протест" }, ""], [{ title: "Testimony" }, ""], [{ title: "Мдз" }, ""], [{ title: "Past Simple" }, ""],
   ]) assert.equal(guessKind(work), kind, work.title);
   assert.equal(kindOf({ title: "ДЗ", kind: "test" }), "test", "ручной выбор главнее");
