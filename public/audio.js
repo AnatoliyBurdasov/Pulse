@@ -30,45 +30,58 @@
     reader.readAsDataURL(file);
   });
 
-  function row(work, has) {
+  async function upload(work, input) {
+    // "1, 2, 10" order, whatever order the system hands the files over in.
+    const files = [...input.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    if (!files.length) return;
+    input.disabled = true;
+    const failed = [];
+    let done = 0;
+    for (const file of files) {
+      say("Загружаю " + (done + failed.length + 1) + " из " + files.length + ": " + file.name);
+      try {
+        if (file.size > 10 * 1024 * 1024) throw Error("больше 10 МБ");
+        await request("audio/" + work.id, "POST", { data: await read(file) });
+        done++;
+      } catch (e) { failed.push(file.name + " (" + e.message + ")"); }
+    }
+    await draw();
+    say("Добавлено записей: " + done + " в работу «" + work.title + "»." + (failed.length ? " Не загружены: " + failed.join("; ") : ""));
+  }
+
+  function recording(work, number, index) {
+    const line = el("div", "", "audio-actions");
+    line.append(el("strong", "Запись " + (index + 1)));
+    const listen = el("button", "Прослушать", "btn secondary");
+    listen.onclick = async () => {
+      try {
+        const player = el("audio");
+        player.controls = true;
+        player.src = URL.createObjectURL(await request("audio/" + work.id + "/" + number));
+        listen.replaceWith(player);
+      } catch (e) { say(e.message); }
+    };
+    const remove = el("button", "Убрать", "btn secondary");
+    remove.onclick = async () => {
+      if (!confirm("Убрать запись " + (index + 1) + " из работы «" + work.title + "»?")) return;
+      try { await request("audio/" + work.id + "/" + number, "DELETE"); await draw(); say("Запись убрана."); } catch (e) { say(e.message); }
+    };
+    line.append(listen, remove);
+    return line;
+  }
+
+  function row(work, numbers) {
     const box = el("section", "", "audio-row");
-    box.append(el("h3", work.title), el("small", [work.group, states[work.status], has ? "запись прикреплена" : "без записи"].filter(Boolean).join(" · ")));
+    box.append(el("h3", work.title), el("small", [work.group, states[work.status], numbers.length ? "записей: " + numbers.length : "без записей"].filter(Boolean).join(" · ")));
+    numbers.forEach((number, index) => box.append(recording(work, number, index)));
     const actions = el("div", "", "audio-actions");
     const input = el("input");
     input.type = "file";
+    input.multiple = true;
     input.accept = ".mp3,.m4a,.wav,audio/*";
-    input.setAttribute("aria-label", (has ? "Заменить запись: " : "Загрузить запись: ") + work.title);
-    input.onchange = async () => {
-      const file = input.files[0];
-      if (!file) return;
-      if (file.size > 10 * 1024 * 1024) { say("Запись больше 10 МБ."); input.value = ""; return; }
-      input.disabled = true;
-      say("Загружаю запись…");
-      try {
-        await request("audio/" + work.id, "POST", { data: await read(file) });
-        say("Запись прикреплена к работе «" + work.title + "».");
-        await draw();
-      } catch (e) { say(e.message); input.disabled = false; }
-    };
-    actions.append(input);
-    if (has) {
-      const listen = el("button", "Прослушать", "btn secondary");
-      listen.onclick = async () => {
-        try {
-          const player = el("audio");
-          player.controls = true;
-          player.src = URL.createObjectURL(await request("audio/" + work.id));
-          listen.replaceWith();
-          box.append(player);
-        } catch (e) { say(e.message); }
-      };
-      const remove = el("button", "Убрать запись", "btn secondary");
-      remove.onclick = async () => {
-        if (!confirm("Убрать запись из работы «" + work.title + "»? Вопросы и ответы останутся.")) return;
-        try { await request("audio/" + work.id, "DELETE"); say("Запись убрана."); await draw(); } catch (e) { say(e.message); }
-      };
-      actions.append(listen, remove);
-    }
+    input.setAttribute("aria-label", "Добавить записи: " + work.title);
+    input.onchange = () => upload(work, input);
+    actions.append(el("span", "Добавить записи:"), input);
     box.append(actions);
     return box;
   }
@@ -79,8 +92,8 @@
       const mine = works.filter((w) => !w.demo);
       list.textContent = "";
       if (!mine.length) list.append(el("p", "Пока нет ни одной своей работы."));
-      mine.sort((a, b) => ready.includes(b.id) - ready.includes(a.id));
-      for (const work of mine) list.append(row(work, ready.includes(work.id)));
+      mine.sort((a, b) => Boolean(ready[b.id]) - Boolean(ready[a.id]));
+      for (const work of mine) list.append(row(work, ready[work.id] || []));
     } catch (e) { say(e.message); }
   }
   draw();

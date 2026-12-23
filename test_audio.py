@@ -60,26 +60,38 @@ class AudioTests(unittest.TestCase):
             t("audio/" + w["id"], "POST", {"data": base64.b64encode(b"not audio").decode()}, 400)
             t("audio/unknown", "POST", upload, 404)
             t("audio/" + w["id"], "POST", upload)
-            self.assertEqual(json.loads(t("audio")[0])["works"], [w["id"]])
-            body, h = t("audio/" + w["id"])
+            self.assertEqual(json.loads(t("audio")[0])["works"], {w["id"]: [1]})
+            body, h = t("audio/" + w["id"] + "/1")
             self.assertEqual((body, h["Content-Type"]), (SOUND, "audio/mpeg"))
             self.assertIn("media-src 'self' blob:", h["Content-Security-Policy"])
 
             t("tunnel/share", "POST", dict(id=w["id"], origin=origin))
             remote = {"Host": origin[8:], "Origin": origin, "X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.1"}
             join = "/api/join/" + w["code"]
-            req(pupil, join + "/audio", headers=remote, wanted=401)
-            req(pupil, "/api/audio/" + w["id"], headers={**remote, **auth}, wanted=404)
+            req(pupil, join + "/audio/1", headers=remote, wanted=401)
+            req(pupil, "/api/audio/" + w["id"] + "/1", headers={**remote, **auth}, wanted=404)
             req(pupil, "/audio.html", headers=remote, wanted=404)
             body, h = req(pupil, join + "/login", "POST", {"name": "Demo Pupil", "pin": "123456"}, remote)
-            self.assertTrue(json.loads(body)["work"]["audio"])
+            self.assertEqual(json.loads(body)["work"]["audio"], [1])
             signed = {**remote, "Cookie": h["Set-Cookie"].split(";")[0]}
-            body, h = req(pupil, join + "/audio", headers=signed)
+            body, h = req(pupil, join + "/audio/1", headers=signed)
             self.assertEqual((body, h["Content-Type"]), (SOUND, "audio/mpeg"))
-            req(pupil, join + "/audio", "POST", {}, signed, 404)
+            req(pupil, join + "/audio/1", "POST", {}, signed, 404)
 
+            # A second recording is added after the first, not instead of it.
+            second = SOUND + b"two"
+            t("audio/" + w["id"], "POST", {"data": base64.b64encode(second).decode()})
+            self.assertEqual(json.loads(req(pupil, join, headers=signed)[0])["work"]["audio"], [1, 2])
+            self.assertEqual(req(pupil, join + "/audio/2", headers=signed)[0], second)
+            t("audio/" + w["id"] + "/1", "DELETE")
+            req(pupil, join + "/audio/1", headers=signed, wanted=404)
+            self.assertEqual(json.loads(req(pupil, join, headers=signed)[0])["work"]["audio"], [2])
+
+            # The file saved by the previous version (no number) is still played.
+            (path / "audio" / (w["id"] + ".mp3")).write_bytes(SOUND)
+            self.assertEqual(json.loads(t("audio")[0])["works"], {w["id"]: [0, 2]})
+            self.assertEqual(req(pupil, join + "/audio/0", headers=signed)[0], SOUND)
             t("audio/" + w["id"], "DELETE")
-            req(pupil, join + "/audio", headers=signed, wanted=404)
             self.assertNotIn("audio", json.loads(req(pupil, join, headers=signed)[0])["work"])
             t("audio/" + w["id"], "POST", upload)
             t("works/" + w["id"], "DELETE")

@@ -644,14 +644,14 @@ function useAttempt(endpoint, initial, onExit) {
 }
 
 // The recording is downloaded only when asked for, to save tunnel traffic.
-function Listening({ endpoint }) {
+function Listening({ endpoint, number, title }) {
   const [url, setUrl] = useState("")
   const [state, setState] = useState("")
   async function load() {
     setState("load")
     try {
       const ngrok = /\.ngrok-free\.(?:dev|app)$/.test(location.hostname)
-      const r = await fetch("/api/" + endpoint + "/audio", {
+      const r = await fetch("/api/" + endpoint + "/audio/" + number, {
         cache: "no-store",
         headers: ngrok ? { "ngrok-skip-browser-warning": "1" } : {},
       })
@@ -665,7 +665,7 @@ function Listening({ endpoint }) {
   useEffect(() => () => url && URL.revokeObjectURL(url), [url])
   return (
     <section className="surface pad stack stu-audio">
-      <h3>Аудирование</h3>
+      <h3>{title}</h3>
       {url ? (
         <audio controls controlsList="nodownload" src={url} style={{ width: "100%" }} />
       ) : (
@@ -756,7 +756,15 @@ function Attempt({ endpoint, initial, onExit }) {
           )}
         </div>
         <h1>{work.title}</h1>
-        {work.audio && <Listening endpoint={endpoint} />}
+        {Array.isArray(work.audio) &&
+          work.audio.map((number, i) => (
+            <Listening
+              key={number}
+              endpoint={endpoint}
+              number={number}
+              title={work.audio.length > 1 ? "Запись " + (i + 1) : "Аудирование"}
+            />
+          ))}
         {error && (
           <div className="stu-alert">
             <ErrorLine error={error} />

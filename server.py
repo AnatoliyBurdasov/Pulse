@@ -1040,8 +1040,8 @@ def released_question(q):
 def student_view(work, student, db=None):
     details = {key: work[key] for key in ("title", "group", "subject", "status", "showResults", "demo")}
     details["questionCount"] = len(work["questions"])
-    if student and db is not None and audio.find(DATA, work["id"]):
-        details["audio"] = True
+    if student and db is not None and (recordings := audio.numbers(DATA, work["id"])):
+        details["audio"] = recordings
     if student:
         rule=homework.rule_for_student(db,work["id"],student) if db is not None else None
         if rule:
@@ -1772,7 +1772,7 @@ class Handler(BaseHTTPRequestHandler):
                 insert_student(db, work["id"], student, password_hash(pin))
             self.session(db, student["id"], code)
             return student_view(work, student, db)
-        if path[2:] == ["audio"] and self.command == "GET":
+        if len(path) == 4 and path[2] == "audio" and self.command == "GET":
             row = db.execute(
                 "SELECT students.id FROM students JOIN sessions ON students.id=sessions.student "
                 "WHERE students.work=? AND sessions.token_hash=? AND sessions.expires>?",
@@ -1781,7 +1781,7 @@ class Handler(BaseHTTPRequestHandler):
             require(row and work["status"] != "draft" and (not exclusive or profiles.owned(db,row["id"])==pid),
                     "Сначала войдите в работу.", 401)
             try:
-                return audio.load(DATA, work["id"])
+                return audio.load(DATA, work["id"], path[3])
             except audio.AudioError as exc:
                 raise Problem(str(exc), exc.status) from None
         if len(path) == 2 and self.command in ("GET", "PATCH"):
@@ -1984,15 +1984,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.require_teacher(db)
                 ids = [row[0] for row in db.execute("SELECT id FROM works WHERE demo=0")]
                 if method == "GET" and len(path) == 1:
-                    return {"works": [wid for wid in ids if audio.find(DATA, wid)]}
-                require(len(path) == 2 and path[1] in ids, "Работа не найдена.", 404)
+                    return {"works": {wid: found for wid in ids if (found := audio.numbers(DATA, wid))}}
+                require(len(path) in (2, 3) and path[1] in ids, "Работа не найдена.", 404)
+                number = path[2] if len(path) == 3 else None
                 try:
-                    if method == "GET":
-                        return audio.load(DATA, path[1])
-                    if method == "POST":
+                    if method == "GET" and number is not None:
+                        return audio.load(DATA, path[1], number)
+                    if method == "POST" and number is None:
                         return audio.save(DATA, path[1], data.get("data"))
                     if method == "DELETE":
-                        audio.remove(DATA, path[1])
+                        audio.remove(DATA, path[1], number)
                         return {"ok": True}
                 except audio.AudioError as exc:
                     raise Problem(str(exc), exc.status) from None
@@ -2097,7 +2098,7 @@ class StudentHandler(Handler):
                 with database(write=request=="POST") as db:
                     result=self.cabinet_route(db,path[5:].split("/"),body)
             return self.respond(result)
-        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|audio))?", path)
+        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|audio/[0-9]{1,6}))?", path)
         require(match, "Страница недоступна.", 404)
         api, code, suffix = match.groups()
         # A current cabin session may access just its explicitly assigned or owned work,
@@ -2111,7 +2112,7 @@ class StudentHandler(Handler):
             require(request in ("GET", "HEAD") and not suffix, "Страница недоступна.", 404)
             return self.serve_static("/pupil.html")
         require(
-            (suffix == "/audio" and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
+            ((suffix or "").startswith("/audio/") and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
             or (not suffix and request in ("GET", "PATCH")),
             "Страница недоступна.",
             404,

@@ -4,6 +4,6 @@
 .audio-row{background:#fff;border:1px solid #dfe5ef;border-radius:14px;padding:16px;margin-bottom:12px}
 .audio-row h3{margin:0 0 4px}
 .audio-row small{color:#647188}
-.audio-row audio{width:100%;margin-top:10px}
+.audio-row audio{flex:1;min-width:220px}
 .audio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .audio-actions input{max-width:100%}
