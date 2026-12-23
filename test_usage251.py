@@ -102,7 +102,10 @@ class HttpUsageTests(unittest.TestCase):
                 return (gzip.decompress(b) if h.get("Content-Encoding")=="gzip" else b),h
             b,h=r("/pupil.js")
             self.assertEqual(h["Content-Encoding"],"gzip")
-            self.assertIn(b"pulse251IdleDelay",b)
+            # The compressed answer must be exactly the shipped pupil bundle. Idle intervals
+            # are checked by behaviour in test_usage251_ui.js and test_critical_ui.js.
+            self.assertEqual(b,(server.PUBLIC/"pupil.js").read_bytes())
+            self.assertIn(b"ngrok-skip-browser-warning",b)
             b,h=r("/pupil.js",extra={"Accept-Encoding":"gzip;q=0"})
             self.assertNotIn("Content-Encoding",h)
             b,h=r(url)

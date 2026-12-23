@@ -1,5 +1,7 @@
 import { Review } from "./quality"
 import { FormatEditor, extraTypes, metaError } from "./formats"
+import { PulseReviewAll } from "./review"
+import { pulseSettings as ControlSettings } from "./control"
 import React, { useState, useRef, useEffect } from "react"
 import {
   Plus,
@@ -557,7 +559,7 @@ function Form({ original, seed, act }) {
     wait(status)
     fail("")
     try {
-      const { title, group, subject, color, showResults } = w
+      const { title, group, subject, color, showResults, control } = w
       const questions = w.questions.map((q) =>
         q.type === "blank"
           ? { ...q, alternatives: q.alternatives.map((x) => x.trim()).filter(Boolean) }
@@ -571,6 +573,7 @@ function Form({ original, seed, act }) {
         questions,
         showResults,
         status,
+        control,
       })
       dirty.current = false
       go(status === "draft" ? "/" : "/work/" + res.id)
@@ -648,12 +651,16 @@ function Form({ original, seed, act }) {
               ))}
             </div>
           </div>
-          <Switch checked={w.showResults} onChange={(showResults) => change({ showResults })}>
-            Показать ученикам баллы, ключи и комментарии после сдачи
-          </Switch>
+          <ControlSettings r={React} config={w.control} change={(control) => change({ control })} />
+          {(!w.control || w.control.mode === "free") && (
+            <Switch checked={w.showResults} onChange={(showResults) => change({ showResults })}>
+              Показать ученикам баллы, ключи и комментарии после сдачи
+            </Switch>
+          )}
           <div className="hint">
             {questionsN(size)} · {pointsN(total(w))}
           </div>
+          {!locked && <PulseReviewAll questions={w.questions} change={change} disabled={!!busy} />}
           <div className="stack edit-actions">
             <Submit
               busy={busy === (draft ? "active" : w.status)}

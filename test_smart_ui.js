@@ -40,5 +40,7 @@ test("smart written review UI: API disabled, JSON preview, approve, refresh",asy
  get("result").value='{"result":true}';get("result").oninput();await get("preview").onclick();assert.equal(get("review-panel").hidden,false);
  assert.equal(get("apply").disabled,true);get("confirm").checked=true;get("confirm").onchange();assert.equal(get("apply").disabled,false);await get("apply").onclick();assert.equal(saved,true);assert.equal(get("review-panel").hidden,true);assert.match(get("message").textContent,/Сохранено 1/);
  assert.equal(calls.filter(x=>x[0].endsWith("/api")).length,0);
- assert.match(fs.readFileSync("public/app.js","utf8"),/href:"\/smart.html"/);
+ const L=require("./ui_lab");
+ const nav=L.component("app","Разделы преподавателя",{globals:{pulseStandalone:null}}).render("/");
+ assert.ok(L.all(nav,n=>n.type==="a"&&n.props.href==="/smart.html").length===1,"меню должно вести на письменные ответы");
 });

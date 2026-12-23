@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react"
 import { Globe, LoaderCircle, CircleStop, Check, Copy, RefreshCw, ExternalLink } from "lucide-react"
 import QRCode from "qrcode"
 import { api, Modal, ErrorLine, notify } from "./ui"
+import { pulse251Usage } from "./usage"
 
 export function useLesson(enabled) {
   const [status, set] = useState({ state: "starting" })
@@ -64,10 +65,10 @@ export function LessonBar({ lesson, compact = false }) {
       {stopped ? (
         <div className="remote-provider-actions">
           <button disabled={busy} className="btn primary" onClick={() => update("start-ngrok")}>
-            <RefreshCw size={16}/> Подключить ngrok
+            <RefreshCw size={16}/>Подключить ngrok
           </button>
           <button disabled={busy} className="btn secondary" onClick={() => update("start-cloudflare")}>
-            <Globe size={16}/> Cloudflare
+            <Globe size={16}/>Cloudflare
           </button>
         </div>
       ) : (
@@ -80,31 +81,9 @@ export function LessonBar({ lesson, compact = false }) {
         )
       )}
     </section>
-    {!compact && usage && (provider === "ngrok" || usage.requests > 0) && <NgrokUsage usage={usage} />}
+    {!compact && usage && pulse251Usage(usage, lesson)}
     </>
   )
-}
-function NgrokUsage({ usage }) {
-  const { month, requests, bodyBytes, requestLimit, byteLimit, incomplete } = usage
-  const mb = (n) => (n / 1000000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })
-  const pct = (n, limit) => Math.min(100, Math.max(0, n / limit * 100))
-  return <section className="usage-meter" aria-label="Расход ngrok">
-    <div className="usage-head">
-      <strong>Расход ngrok · {month} (UTC)</strong>
-      <a href="https://dashboard.ngrok.com/" target="_blank" rel="noreferrer" className="text-btn">Личный кабинет ngrok</a>
-    </div>
-    {requests == null || bodyBytes == null ? <small>Локальный счётчик временно недоступен.</small> : <div className="usage-grid">
-      <div>
-        <div className="usage-line"><span>Запросы</span><b>{requests.toLocaleString("ru-RU")} / {requestLimit.toLocaleString("ru-RU")}</b></div>
-        <div className="usage-track"><div className={pct(requests,requestLimit)>=80?"usage-warn":""} style={{width:pct(requests,requestLimit)+"%"}} /></div>
-      </div>
-      <div>
-        <div className="usage-line"><span>Ответы сервера</span><b>{mb(bodyBytes)} / {mb(byteLimit)} МБ</b></div>
-        <div className="usage-track"><div className={pct(bodyBytes,byteLimit)>=80?"usage-warn":""} style={{width:pct(bodyBytes,byteLimit)+"%"}} /></div>
-      </div>
-    </div>}
-    <small>Приблизительно, только запросы этой копии English with Antony с версии 2.5.1. Не учитываются заголовки, другие туннели и запросы, остановленные ngrok. Точные лимиты и остаток — в личном кабинете.{incomplete ? " Некоторые данные счётчика могли не сохраниться." : ""}</small>
-  </section>
 }
 export function RemoteInvite({ lesson, w, close }) {
   const { state, origin, provider } = lesson.status

@@ -48,6 +48,7 @@ import {
   types,
   label,
 } from "./ui"
+import { PulseControl } from "./control"
 import { Subject, WorkMenu, downloadCSV } from "./home"
 
 const pointSum = (a) => Number(a.reduce((s, x) => s + Number(x || 0), 0).toFixed(2))
@@ -295,6 +296,24 @@ function Breakdown({ w, i, set, close }) {
     </Modal>
   )
 }
+export function pulseAnswerProfile(questions,student){
+ const count={correct:0,wrong:0,partial:0,pending:0,blank:0};
+ const cells=questions.map((q,i)=>{
+   const status=result(q,student,i);
+   count[status]++;
+   return status;
+ });
+ return {cells,count};
+}
+function pulseAnswerCounts({profile}){
+ const h=React.createElement, n=profile.cells.length, totals=profile.count;
+ const hint="Всего заданий — "+n+"\nВерно — "+totals.correct+"\nОшибок — "+totals.wrong+
+   "\nЧастично — "+totals.partial+"\nНа проверке — "+totals.pending+"\nБез полного ответа — "+totals.blank;
+ const badge=(key,label)=>h("span",{className:"live-"+key},label+" ",h("b",null,totals[key]),h("span",null,"/"+n));
+ return h("span",{className:"live-counts",title:hint},
+   badge("correct","Верно"),badge("wrong","Ошибок"));
+}
+
 export default function Monitor({ id, act, version }) {
   const { data: w, error, loading, refresh } = useRequest(() => api("works/" + id), 2000, id + version)
   const [selected, pick] = useState(new URLSearchParams(location.search).get("student")),
@@ -371,9 +390,15 @@ export default function Monitor({ id, act, version }) {
               {w.status === "draft" ? "Опубликовать" : "Открыть снова"}
             </button>
           )}
+          {w.status === "closed" && (
+            <button className="btn secondary" onClick={() => act("close", w)}>
+              Публикация результатов
+            </button>
+          )}
           <WorkMenu {...{ w, act }} />
         </div>
       </div>
+      <PulseControl key={w.id} w={w} refresh={refresh} select={view} />
       {w.demo && (
         <div className="notice demo-note">
           Учебный пример. Тестовые ответы помечены в таблице. Для занятия{" "}
@@ -476,14 +501,17 @@ export default function Monitor({ id, act, version }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((s) => (
+                {rows.map((s) => {
+                  const liveProfile = pulseAnswerProfile(w.questions, s)
+                  return (
                   <tr key={s.id} onClick={() => view(s)}>
                     <td>
-                      <button className="student-link">
+                      <button className="student-link live-name">
                         <Avatar name={s.name} />
-                        <span>
+                        <span className="live-identity">
                           {s.name}
                           {s.demo && <small>Пример</small>}
+                          {React.createElement(pulseAnswerCounts, { profile: liveProfile })}
                         </span>
                       </button>
                     </td>
@@ -507,7 +535,7 @@ export default function Monitor({ id, act, version }) {
                       </div>
                     </td>
                     {w.questions.map((q, i) => {
-                      const cls = result(q, s, i)
+                      const cls = liveProfile.cells[i]
                       return (
                         <td key={i} className="col-q">
                           <button
@@ -538,7 +566,8 @@ export default function Monitor({ id, act, version }) {
                       <b>{pointSum(s.grades)}</b> / {total(w)}
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>

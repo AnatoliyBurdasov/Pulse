@@ -1,11 +1,9 @@
 import AI from "./ai"
-import { Sparkles } from "lucide-react"
+import { pulseStandalone, pulseTeacherLinks } from "./nav"
+import { PulseFinishDialog } from "./finish"
 import React, { useState, useEffect, useRef } from "react"
 import { createRoot } from "react-dom/client"
 import {
-  LayoutGrid,
-  Users,
-  ChartNoAxesCombined,
   CircleHelp,
   ChevronDown,
   Settings,
@@ -102,29 +100,7 @@ function Header({ section, session, act }) {
     <header className="top">
       <div className="wrap top-inner teacher-top-inner">
         <Logo />
-        <nav>
-          {[
-            ["/", "Работы", LayoutGrid],
-            ["/ai", "AI Test Generator", Sparkles],
-            ["/students", "Ученики", Users],
-            ["/reports", "Отчёты", ChartNoAxesCombined],
-          ].map(([path, label, Icon]) => (
-            <a
-              key={path}
-              href={path}
-              className={section === path ? "on" : ""}
-              onClick={(e) => {
-                e.preventDefault()
-                go(path)
-              }}
-            >
-              <Icon size={18} />
-              {label}
-            </a>
-          ))}
-          <a href="/knowledge.html"><ChartNoAxesCombined size={18} />Динамика знаний</a>
-          <a href="/smart.html">Письменные ответы</a>
-        </nav>
+        {pulseTeacherLinks(section)}
         <div className="account row">
           {session.preview && (
             <a
@@ -374,7 +350,13 @@ function Teacher({ route }) {
     [error, fail] = useState(null)
   useEffect(() => {
     api("teacher/session")
-      .then(login)
+      .then((s) => {
+        if (pulseStandalone && !s.teacher) {
+          location.replace("/")
+          return
+        }
+        login(s)
+      })
       .catch((e) => fail(e.message))
     const out = () => login((s) => ({ ...s, teacher: false }))
     window.addEventListener("loggedout", out)
@@ -406,15 +388,18 @@ function Dashboard({ route, session, login }) {
     [seed, setSeed] = useState(null),
     [version, update] = useState(0)
   const [page, id] = route.split("?")[0].split("/").slice(1)
-  const lesson = useLesson(session.remote)
-  const section = ["students", "reports", "ai"].includes(page) ? "/" + page : "/"
-  const catalog = !["work", "edit", "new", "ai"].includes(page)
+  const lesson = useLesson(!pulseStandalone && session.remote)
+  const section = pulseStandalone
+    ? pulseStandalone.dataset.section
+    : ["students", "reports", "ai"].includes(page) ? "/" + page : "/"
+  const catalog = !pulseStandalone && !["work", "edit", "new", "ai"].includes(page)
   const { data, loading, error, refresh } = useRequest(
     () => (catalog ? api("works") : null),
     catalog ? 7000 : 0,
     section + catalog + version,
   )
   useEffect(() => {
+    if (pulseStandalone) return
     if (page !== "new") setSeed(null)
     document.title =
       "English with Antony · " +
@@ -439,7 +424,7 @@ function Dashboard({ route, session, login }) {
   }
   const close = () => setModal(null)
   const { action, w } = modal || {}
-  async function perform() {
+  async function perform(finishOptions) {
     let res
     if (action === "logout") {
       if (!window.dispatchEvent(new Event("pulse-leave", { cancelable: true }))) return close()
@@ -453,49 +438,56 @@ function Dashboard({ route, session, login }) {
       if (!catalog) go("/")
     }
     if (action === "demos") await api("demos", "DELETE")
-    if (action === "close" || action === "open")
-      res = await api("works/" + w.id, "PATCH", { status: action === "open" ? "active" : "closed" })
+    if (action === "open") res = await api("works/" + w.id, "PATCH", { status: "active" })
+    if (action === "close") res = await api("works/" + w.id + "/finish", "POST", finishOptions)
     close()
     update((v) => v + 1)
     if (action === "open") act("share", res)
-    else if (action !== "logout") notify(action === "close" ? "Работа завершена" : "Готово")
+    else if (action !== "logout")
+      notify(
+        action === "close"
+          ? "Сдано автоматически · " + res.completed + (res.published ? " · Результаты открыты" : " · Результаты скрыты")
+          : "Готово",
+      )
   }
   return (
     <>
       <Header {...{ section, session, act }} />
-      <main className="wrap main">
-        {session.remote && <LessonBar lesson={lesson} />}
-        {page === "ai" ? (
-          <AI
-            preview={session.preview}
-            apply={(seed) => {
-              setSeed(seed)
-              go("/new")
-            }}
-          />
-        ) : page === "work" ? (
-          <Monitor key={id} {...{ id, act, version }} />
-        ) : page === "edit" || page === "new" ? (
-          <Editor key={id || "new"} {...{ id, seed, act }} />
-        ) : (
-          <>
-            <ErrorLine error={error} />
-            {!data?.works ? (
-              error ? (
-                <button className="btn secondary" onClick={refresh}>
-                  Повторить
-                </button>
+      {pulseStandalone ? null : (
+        <main className="wrap main">
+          {session.remote && <LessonBar lesson={lesson} />}
+          {page === "ai" ? (
+            <AI
+              preview={session.preview}
+              apply={(seed) => {
+                setSeed(seed)
+                go("/new")
+              }}
+            />
+          ) : page === "work" ? (
+            <Monitor key={id} {...{ id, act, version }} />
+          ) : page === "edit" || page === "new" ? (
+            <Editor key={id || "new"} {...{ id, seed, act }} />
+          ) : (
+            <>
+              <ErrorLine error={error} />
+              {!data?.works ? (
+                error ? (
+                  <button className="btn secondary" onClick={refresh}>
+                    Повторить
+                  </button>
+                ) : (
+                  <Loading />
+                )
+              ) : section === "/" ? (
+                <Home works={data.works} {...{ act, session }} />
               ) : (
-                <Loading />
-              )
-            ) : section === "/" ? (
-              <Home works={data.works} {...{ act, session }} />
-            ) : (
-              <Directory key={page} works={data.works} report={page === "reports"} />
-            )}
-          </>
-        )}
-      </main>
+                <Directory key={page} works={data.works} report={page === "reports"} />
+              )}
+            </>
+          )}
+        </main>
+      )}
       {action === "share" ? (
         session.remote ? (
           <RemoteInvite {...{ w, lesson, close }} />
@@ -526,6 +518,8 @@ function Dashboard({ route, session, login }) {
             go("/new")
           }}
         />
+      ) : action === "close" ? (
+        <PulseFinishDialog work={w} perform={perform} close={close} />
       ) : action ? (
         <Confirm {...{ action, w, close, perform }} />
       ) : null}
@@ -550,4 +544,4 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById("root")).render(<App />)
+createRoot(pulseStandalone || document.getElementById("root")).render(<App />)

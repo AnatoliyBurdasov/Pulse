@@ -45,7 +45,13 @@ export const newQuestion = (type = "choice") => ({
   page: 0,
   ...globalThis.PulseAdvanced.fresh(type),
 })
+export const isNgrok = () => /\.ngrok-free\.(?:dev|app)$/.test(location.hostname)
+
 export function go(path) {
+  if (document.getElementById("pulse-teacher-header")) {
+    location.assign(path)
+    return
+  }
   if (location.pathname + location.search !== path) {
     if (!window.dispatchEvent(new Event("pulse-leave", { cancelable: true }))) return
     history.pushState({}, "", path)

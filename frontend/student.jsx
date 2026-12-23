@@ -26,6 +26,7 @@ import {
   Modal,
   Submit,
   api,
+  isNgrok,
   label,
   pending,
   questionsN,
@@ -34,6 +35,7 @@ import {
   time,
   total,
 } from "./ui"
+import { usePulseControl } from "./observer"
 
 function TopBar({ student, onExit, busy }) {
   return (
@@ -250,19 +252,19 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
     const percent=max?Math.min(100,100*points/max):0;
     const partial=bad.filter(i=>grades[i]>0).length;
     return h('section',{className:'surface pad ew-lead'},
-      h('div',null,h('div',{className:'ew-status'},'✓  Работа сдана'),h('div',{className:'ew-big'},fmt(points)+' / '+fmt(max)),
+      h('div',null,h('div',{className:'ew-status'},student.finishedByTeacher?'Работу завершил преподаватель':'✓  Работа сдана'),h('div',{className:'ew-big'},fmt(points)+' / '+fmt(max)),
         tag(pending?'Баллы за проверенные ответы':'Набрано баллов'),h('div',{className:'ew-tag'},shortDate(student.submittedAt)+' в '+time(student.submittedAt))),
       pending?h('div',null,tag('На проверке'),h('div',{className:'ew-big'},pending)):
       h('div',{className:'ew-ring',style:{background:'conic-gradient(#315ce3 '+percent+'%,#e1e8fa 0)'},'aria-label':'Итоговый результат'},h('b',null,fmt(percent)+'%')),
       h('div',{className:'ew-full ew-totals'},h('span',{className:'ew-ok'},'Верно · '+(all.length-bad.length-pending)),h('span',{className:'ew-less'},'Частично · '+partial),h('span',{className:'stu-wrong'},'Ошибок · '+(bad.length-partial))),
       pending>0&&h('p',{className:'ew-full ew-tag'},'Итоговый процент появится после проверки всех ответов.'),
-      bad.length?h('div',{className:'ew-full ew-call'},button('Работа над ошибками · '+bad.length,()=>start(bad)),h('small',{className:'ew-tag'},'Тренировка не меняет оценку. Прогресс хранится до обновления страницы.')):
+      bad.length?work.practiceEnabled!==false&&h('div',{className:'ew-full ew-call'},button('Работа над ошибками · '+bad.length,()=>start(bad)),h('small',{className:'ew-tag'},'Тренировка не меняет оценку. Прогресс хранится до обновления страницы.')):
       !pending&&h('b',{className:'ew-full ew-ok'},'Все задания выполнены верно.'));
   }
   function results({work,student}){
     const questions=work.questions,grades=student.grades;
     const bad=questions.map((q,i)=>i).filter(i=>grades[i]!=null&&grades[i]<questions[i].points);
-    const direct=typeof window!=='undefined'&&window.location?.search==='?cabinet=1'&&window.location.hash==='#practice';
+    const direct=work.practiceEnabled!==false&&typeof window!=='undefined'&&window.location?.search==='?cabinet=1'&&window.location.hash==='#practice';
     function round(ids){return {ids:[...ids],pos:0,answer:'',seen:false,missed:[],done:false}}
     const [practice,setPractice]=React.useState(()=>direct&&bad.length?round(bad):null);
     const [only,setOnly]=React.useState(false);
@@ -330,7 +332,7 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
           h('div',{className:'ew-meta'},tag('Вопрос '+(i+1)),h('b',{className:g==null?'stu-wait':wrong?g>0?'ew-less':'stu-wrong':'ew-ok'},g==null?'На проверке':fmt(g)+' из '+fmt(q.points))),
           q.instruction&&h('div',{className:'ew-hint'},q.instruction),h('h3',null,q.prompt),
           (wrong||q.type==='open'&&g!=null)?compare(q,v,wrong):line(readable(q,v)||'Нет ответа'),
-          wrong&&h('div',{className:'ew-tail'},button('Повторить задание',()=>start([i]),'ew-back')));
+          wrong&&work.practiceEnabled!==false&&h('div',{className:'ew-tail'},button('Повторить задание',()=>start([i]),'ew-back')));
       }));
   }
   return results;
@@ -339,7 +341,7 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
 const PracticeReport=makePulseReview(React,AnswerField,complete,readable,solution,shortDate,time)
 function Review({ work, student, submitted }) {
   if(submitted&&work.showResults)
-    return <PracticeReport key={JSON.stringify([student.id,student.submittedAt,student.grades])} work={work} student={student}/>
+    return <PracticeReport key={JSON.stringify([student.id,student.submittedAt,student.grades,work.practiceEnabled])} work={work} student={student}/>
 
   const visible = !!(submitted && work.showResults)
   const waiting = visible && pending(student)
@@ -431,8 +433,12 @@ function merge(base, local, remote, unresolved = []) {
 }
 
 const active = ({ work, student }) => work.status === "active" && !student.submittedAt
-const isNgrok = () => /\.ngrok-free\.(?:dev|app)$/.test(location.hostname)
-const idleSyncDelay = (state) => isNgrok() ? (active(state) ? 60000 : 120000) : 5000
+// Paused: poll often to notice the teacher's permission. Traffic saving applies only to ngrok.
+const idleSyncDelay = (state) => {
+  if (state.work.controlState?.paused) return 5000
+  if (state.work.eco && isNgrok()) return active(state) ? 120000 : 300000
+  return isNgrok() ? (active(state) ? 60000 : 120000) : 5000
+}
 const changed = ({ student, answers }) => answers.some((a, i) => a !== student.answers[i])
 const cacheKey = (student) => "pulse-draft-" + student.id + (student.homeworkAttempt ? "-hw-" + student.homeworkAttempt : "")
 
@@ -478,6 +484,14 @@ function cache(s) {
 }
 
 function useAttempt(endpoint, initial, onExit) {
+  // Traffic saving: send changes together, at most 4 s after the first unsent one.
+  const burstStart = useRef(null)
+  function batchDelay(view, normal) {
+    if (!view.work.eco || !isNgrok()) return normal
+    const now = Date.now()
+    if (burstStart.current === null) burstStart.current = now
+    return Math.max(0, Math.min(1500, 4000 - (now - burstStart.current)))
+  }
   const [view, setView] = useState(() => initialState(initial))
   const state = useRef(view)
   const mounted = useRef(false)
@@ -503,9 +517,12 @@ function useAttempt(endpoint, initial, onExit) {
     update({ answers })
     // Bound debounce latency even when the pupil keeps typing continuously.
     schedule(
-      s.work.questions[index].type === "choice"
-        ? 0
-        : Math.max(0, Math.min(300, 1000 - (Date.now() - lastSync.current))),
+      batchDelay(
+        s,
+        s.work.questions[index].type === "choice"
+          ? 0
+          : Math.max(0, Math.min(300, 1000 - (Date.now() - lastSync.current))),
+      ),
     )
   }
   function resolve(useLocal) {
@@ -528,12 +545,15 @@ function useAttempt(endpoint, initial, onExit) {
   async function sync() {
     const start = state.current
     if (!mounted.current || running.current || start.invalid) return
+    burstStart.current = null
     running.current = true
     lastSync.current = Date.now()
     const { student, action, answers } = start
     const identity = { studentId: student.id, homeworkAttempt: student.homeworkAttempt }
     const submit = action === "submit"
-    const send = active(start) && !start.conflicts.length && (changed(start) || submit)
+    // While paused only the identity is sent; answers wait in this tab.
+    const send =
+      !start.work.controlState?.paused && active(start) && !start.conflicts.length && (changed(start) || submit)
     const body = send ? { ...identity, revisionNumber: student.revisionNumber, answers, submit } : identity
     // Idle heartbeat only: edits and submission still schedule immediate sync.
     let delay = idleSyncDelay(start)
@@ -584,7 +604,7 @@ function useAttempt(endpoint, initial, onExit) {
       })
       delay = idleSyncDelay(data)
       if (nextAction) delay = 0
-      else if (unsaved && !blocked) delay = 200
+      else if (unsaved && !blocked && !data.work.controlState?.paused) delay = 200
       if (active(start) !== active(data)) window.scrollTo(0, 0)
     } catch (err) {
       update({ error: err.message, action: "", invalid: [401, 404].includes(err.status) })
@@ -626,6 +646,7 @@ function useAttempt(endpoint, initial, onExit) {
 function Attempt({ endpoint, initial, onExit }) {
   const { view, change, request, resolve, retry } = useAttempt(endpoint, initial, onExit)
   const { student, work, action, answers, conflicts, invalid, error, notice } = view
+  usePulseControl(React, endpoint, view, !invalid, retry)
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -754,7 +775,7 @@ function Attempt({ endpoint, initial, onExit }) {
           <>
             <div className="stu-review-sync row spread">
               <small className="muted">
-                {isNgrok() ? "Результаты обновляются раз в 2 минуты." : "Результаты обновляются автоматически."}
+                {isNgrok() ? (work.eco ? "Результаты обновляются раз в 5 минут." : "Результаты обновляются раз в 2 минуты.") : "Результаты обновляются автоматически."}
                 {" Последняя связь: " + time(student.lastSeen)}
               </small>
               <button className="btn secondary" onClick={retry} disabled={!!action}>

@@ -26,39 +26,46 @@ test("teacher issues, hides, rotates, revokes code; code is not shown on profile
      return response({profile:{...p},history:[]})
    }};
  vm.runInNewContext(fs.readFileSync("public/knowledge.js","utf8"),context);await flush();await flush();
+ // The list is grouped by class: pick the pupil card inside the named group.
+ const nodes=(n)=>[n,...n.children.flatMap(nodes)];
+ const card=(group)=>{
+   const section=get("profile-list").children.filter(s=>nodes(s).some(n=>n.className==="roster-label"&&n.textContent===group));
+   assert.equal(section.length,1,"группа "+group);
+   const cards=nodes(section[0]).filter(n=>String(n.className).split(" ").includes("profile-option"));
+   assert.equal(cards.length,1,"один ученик в группе "+group);
+   return cards[0];
+ };
  assert.equal(get("profile-name").textContent,"Alex");assert.equal(get("revoke-access").hidden,true);
  await get("issue-access").click();assert.equal(get("access-code").value,"P-TEST-1");assert.equal(get("access-code-box").hidden,false);assert.equal(get("revoke-access").hidden,false);
  await get("copy-access").click();assert.equal(lastCopy,"P-TEST-1");
  get("hide-access").click();assert.equal(get("access-code").value,"");assert.equal(get("access-code-box").hidden,true);
  await get("issue-access").click();assert.equal(get("access-code").value,"P-TEST-2");
- await get("profile-list").children[1].click();await flush();
+ await card("Kids").click();await flush();
  assert.equal(get("profile-group").textContent,"Kids");assert.equal(get("access-code").value,"");assert.equal(get("revoke-access").hidden,true);
- await get("profile-list").children[0].click();await flush();
+ await card("Adults").click();await flush();
  assert.equal(get("access-code").value,"");assert.equal(get("revoke-access").hidden,false);
  await get("revoke-access").click();assert.equal(get("revoke-access").hidden,true);
  await get("issue-access").click();denied=true;await get("refresh").click();assert.equal(get("access-code").value,"");assert.equal(get("workspace").hidden,true);
 });
-for(const [f,FN,REACT,API,LABEL,QUESTIONS,FIELD,OFF,EYE,ARROW,ERROR,SUBMIT] of [
- ["public/pupil.js","cI","h","ru","Dn","nh","Ch","So","Io","Lo","Mn","Bn"],
- ["public/app.js","SA","S","te","qr","ga","Ce","hr","Tt","Ql","be","za"]
-]){
- test(f+" login component defaults to permanent code and retains guest PIN",async()=>{
-   const src=fs.readFileSync(f,"utf8"),start=src.indexOf("function "+FN+"({endpoint,work,onJoin})"),end=src.indexOf("function ",src.indexOf('className:"stu-tip"',start));
-   assert.ok(start>=0&&end>start);
-   // Execute the shipped component using lightweight React/form mocks.
-   let states=[],idx=0,requests=[];
-   const react={default:{createElement:(tag,props,...children)=>({tag,props:props||{},children}),Fragment:"fragment"},useState(initial){const i=idx++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=v]}};
-   const ctx={[REACT]:react,[API]:async(path,method,body)=>{requests.push({path,body});return {ok:true}},[LABEL]:()=>"",[QUESTIONS]:()=>"",
-     [FIELD]:"field",[OFF]:"off",[EYE]:"eye",[ARROW]:"arrow",[ERROR]:"error",[SUBMIT]:"submit",FormData:class{constructor(t){this.t=t}get(k){return this.t[k]}}};
-   vm.createContext(ctx);vm.runInContext(src.slice(start,end)+";globalThis.Join="+FN,ctx);
-   const render=(demo=false)=>{idx=0;return ctx.Join({endpoint:"join/test",work:{status:"active",title:"Test",demo,questionCount:1},onJoin(){}})};
+const L=require("./ui_lab");
+for(const bundle of ["pupil","app"]){
+ test(bundle+" login component defaults to permanent code and retains guest PIN",async()=>{
+   let requests=[];
+   const open=(demo)=>{
+     const h=L.component(bundle,"stu-login-modes",{api:/await ([\w$]+)\([\w$]+\+"\/login"/,
+       apiStub:async(path,method,body)=>{requests.push({path,body:L.json(body)});return {ok:true}},
+       globals:{FormData:class{constructor(t){this.t=t}get(k){return this.t[k]}}}});
+     return {draw:()=>h.render({endpoint:"join/test",work:{status:"active",title:"Test",demo,questionCount:1},onJoin(){}})};
+   };
    function find(n,pred){if(Array.isArray(n)){for(const x of n){const y=find(x,pred);if(y)return y}return null}if(!n||typeof n!=="object")return null;if(pred(n))return n;return find(n.children,pred)}
-   let tree=render(),form=find(tree,n=>n.tag==="form");
+   const join=open(false);
+   let tree=join.draw(),form=find(tree,n=>n.type==="form");
    assert.ok(find(form,n=>n.props.name==="profileCode"));assert.equal(find(form,n=>n.props.name==="pin"),null);
    await form.props.onSubmit({preventDefault(){},currentTarget:{profileCode:"P-TEST-CODE"}});assert.equal(requests[0].body.profileCode,"P-TEST-CODE");assert.equal(Object.keys(requests[0].body).length,1);
-   states[1]=false;tree=render();find(tree,n=>n.tag==="button"&&n.children.includes("Имя и ПИН")).props.onClick();tree=render();form=find(tree,n=>n.tag==="form");
+   const again=open(false);tree=again.draw();
+   find(tree,n=>n.type==="button"&&n.children.includes("Имя и ПИН")).props.onClick();tree=again.draw();form=find(tree,n=>n.type==="form");
    assert.ok(find(form,n=>n.props.name==="pin"));assert.equal(find(form,n=>n.props.name==="profileCode"),null);
    await form.props.onSubmit({preventDefault(){},currentTarget:{name:"Alex",pin:"1234"}});assert.equal(requests[1].body.name,"Alex");assert.equal(requests[1].body.pin,"1234");
-   states=[];tree=render(true);assert.ok(find(tree,n=>n.props.name==="pin"));assert.equal(find(tree,n=>n.props.name==="profileCode"),null)
+   tree=open(true).draw();assert.ok(find(tree,n=>n.props.name==="pin"));assert.equal(find(tree,n=>n.props.name==="profileCode"),null)
  });
 }

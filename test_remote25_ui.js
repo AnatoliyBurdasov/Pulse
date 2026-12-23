@@ -1,17 +1,11 @@
 // Inspect the shipped bundle's actual LessonBar component with lightweight React stubs.
-const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/strict");
+const assert=require("node:assert/strict");
 const {test}=require("node:test");
-const bundle=fs.readFileSync(__dirname+"/public/app.js","utf8");
-const pupil=fs.readFileSync(__dirname+"/public/pupil.js","utf8");
-const source=bundle.slice(bundle.indexOf("function Km({lesson,compact=false})"),bundle.indexOf("function MI("));
-assert.ok(source.startsWith("function Km("));
+const L=require("./ui_lab");
 function render(status,busy=false,compact=false,confirmation=true){
  let actions=[];
- const context={X:{default:{createElement:(type,props,...children)=>({type,props:props||{},children})}},
-   Ka:"loader",gr:"globe",Dt:"refresh",$t:"stop",URL,confirm:()=>confirmation};
- vm.createContext(context);
- vm.runInContext(source+";globalThis.lessonBar=Km;",context);
- return {tree:context.lessonBar({lesson:{status,busy,update:x=>actions.push(x)},compact}),actions};
+ const lesson=L.component("app","Удалённый доступ выключен",{globals:{URL,confirm:()=>confirmation}});
+ return {tree:lesson.render({lesson:{status,busy,update:x=>actions.push(x)},compact}),actions};
 }
 function descend(node, type, out=[]){
  if(node&&typeof node==="object"){
@@ -51,10 +45,17 @@ test("waiting or busy disables relevant controls; compact invitation can choose 
  assert.equal(descend(waiting.tree,"button").length,1);
  assert.equal(descend(waiting.tree,"button")[0].props.disabled,true);
 });
-test("both bundles carry ngrok API header only for same-origin join requests",()=>{
- for(const output of [pupil,bundle]){
-  assert.ok(output.includes("pulse251IdleDelay("));
-  assert.ok(output.includes('e.startsWith("join/")&&/\\.ngrok-free\\.(?:dev|app)$/.test(location.hostname)?{"ngrok-skip-browser-warning":"1"}'));
+test("both bundles send the ngrok header only for same-origin join requests",async()=>{
+ for(const bundle of ["pupil","app"]){
+  for(const [host,path,expected] of [["x.ngrok-free.dev","join/abc","1"],["x.ngrok-free.dev","works",undefined],["x.trycloudflare.com","join/abc",undefined]]){
+   const seen=[];
+   const api=L.component(bundle,"AbortSignal.timeout",{globals:{location:{hostname:host},AbortSignal,
+     window:{dispatchEvent(){}},Event:class{},
+     fetch:async(url,o)=>{seen.push([url,o]);return {ok:true,status:200,json:async()=>({})}}}});
+   await api.render(path);
+   assert.equal(seen[0][0],"/api/"+path);
+   assert.equal(seen[0][1].headers["ngrok-skip-browser-warning"],expected,bundle+" "+host+" "+path);
+  }
  }
- assert.ok(bundle.includes("При первом входе возможна страница ngrok с кнопкой Visit Site"));
+ assert.ok(L.load("app").code.includes("При первом входе возможна страница ngrok с кнопкой Visit Site"));
 });

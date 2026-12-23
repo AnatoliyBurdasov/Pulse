@@ -63,16 +63,16 @@ test("analytics uses complete advanced questions and human-readable keys",()=>{
  const r=Analytics.evaluation(qs[0],{answers:['["is","is"]'],grades:[1]},0);assert.equal(r.status,"partial");
 });
 test("shipped teacher and pupil bundles actually invoke advanced renderer and completion helper",()=>{
- for(const [f,c,r,a,react] of [["app","qa","Bt","Jh","Y"],["pupil","du","Do","rh","da"]]){
-   const b=fs.readFileSync("public/"+f+".js","utf8");
-   const start=b.indexOf("function "+c+"("),end=f==="pupil"?b.indexOf("var da,dh",start):b.indexOf("function ",b.indexOf("function "+a+"(")+1);
-   const scope={PulseAdvanced:A,[react]:{default:React}};
-   const code=b.slice(start,end);
-   vm.runInNewContext(code+";globalThis.testHooks={complete:"+c+",readable:"+r+",answer:"+a+"}",scope);
+ const L=require("./ui_lab");
+ for(const f of ["app","pupil"]){
+   const make=(marker)=>L.component(f,marker,{globals:{PulseAdvanced:A}});
    const q={type:"order",options:["b","a"],prompt:"Order"};
-   assert.equal(scope.testHooks.complete(q,'[1]'),false);
-   assert.equal(scope.testHooks.readable(q,'[1,0]'),"a b");
-   const result=scope.testHooks.answer({q,value:"",onChange:()=>{},disabled:false});
+   assert.equal(make("PulseAdvanced.complete(").render(q,'[1]'),false);
+   assert.equal(make("PulseAdvanced.readable(").render(q,'[1,0]'),"a b");
+   const field=make('["multi","match","order","gaps","correction"].includes(');
+   const element=field.render({q,value:"",onChange:()=>{},disabled:false});
+   // The field delegates to the advanced renderer: draw it with the real React library.
+   const result=element.type({...element.props});
    assert.ok(find(result,x=>x.props.className==="advanced-order-bank").length);
    assert.match(fs.readFileSync("public/"+(f==="app"?"index":"pupil")+".html","utf8"),/advanced-formats\.js/);
  }
