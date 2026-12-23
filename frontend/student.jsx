@@ -36,6 +36,7 @@ import {
   total,
 } from "./ui"
 import { usePulseControl } from "./observer"
+import { PupilChat } from "./chat"
 
 function TopBar({ student, onExit, busy }) {
   return (
@@ -839,6 +840,9 @@ function Attempt({ endpoint, initial, onExit }) {
           <LogOut size={16} /> Выйти из работы
         </button>
       </main>
+      {Array.isArray(work.chat) && (
+        <PupilChat key={student.id} endpoint={endpoint} studentId={student.id} initial={work.chat} />
+      )}
       {dialog && (
         <Modal title={leaving ? "Выйти из работы?" : "Сдать работу?"} close={cancel}>
           <div className="stack">

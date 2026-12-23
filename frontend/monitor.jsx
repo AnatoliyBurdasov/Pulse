@@ -49,6 +49,7 @@ import {
   label,
 } from "./ui"
 import { PulseControl } from "./control"
+import { Thread } from "./chat"
 import { Subject, WorkMenu, downloadCSV } from "./home"
 
 const pointSum = (a) => Number(a.reduce((s, x) => s + Number(x || 0), 0).toFixed(2))
@@ -318,7 +319,23 @@ export default function Monitor({ id, act, version }) {
   const { data: w, error, loading, refresh } = useRequest(() => api("works/" + id), 2000, id + version)
   const [selected, pick] = useState(new URLSearchParams(location.search).get("student")),
     [focus, jump] = useState(null),
-    [idx, setIdx] = useState(null)
+    [idx, setIdx] = useState(null),
+    [talk, setTalk] = useState(null)
+  const unreadTotal = useRef(null)
+  const chats = w?.chat || {}
+  const unread = Object.values(chats).reduce((sum, c) => sum + c.unread, 0)
+  const talkUnread = chats[talk]?.unread || 0
+  useEffect(() => {
+    if (!w) return
+    if (unreadTotal.current !== null && unread > unreadTotal.current) {
+      const from = w.students.find((s) => chats[s.id]?.unread && s.id !== talk)
+      if (from) notify("Сообщение от ученика: " + from.name)
+    }
+    unreadTotal.current = unread
+  }, [w, unread])
+  useEffect(() => {
+    if (talk && talkUnread) api("works/" + id + "/chat/" + talk, "PATCH", {}).then(refresh, () => {})
+  }, [talk, talkUnread])
   const [filter, setFilter] = useState("all"),
     [search, query] = useState("")
   if (loading) return <Loading />
@@ -399,6 +416,27 @@ export default function Monitor({ id, act, version }) {
         </div>
       </div>
       <PulseControl key={w.id} w={w} refresh={refresh} select={view} />
+      {talk && w.students.some((s) => s.id === talk) && (
+        <Modal
+          title={"Переписка: " + w.students.find((s) => s.id === talk).name}
+          close={() => setTalk(null)}
+        >
+          <Thread
+            key={talk}
+            messages={chats[talk]?.messages || []}
+            mine={true}
+            empty="Сообщений пока нет. Ученик увидит ваше сообщение в окне теста."
+            send={
+              active && !w.students.find((s) => s.id === talk).submittedAt
+                ? async (text) => {
+                    await api("works/" + w.id + "/chat/" + talk, "POST", { text })
+                    refresh()
+                  }
+                : null
+            }
+          />
+        </Modal>
+      )}
       {w.demo && (
         <div className="notice demo-note">
           Учебный пример. Тестовые ответы помечены в таблице. Для занятия{" "}
@@ -514,6 +552,20 @@ export default function Monitor({ id, act, version }) {
                           {React.createElement(pulseAnswerCounts, { profile: liveProfile })}
                         </span>
                       </button>
+                      {!s.demo && ((active && !s.submittedAt) || chats[s.id]) && (
+                        <button
+                          type="button"
+                          className={"text-btn chat-open" + (chats[s.id]?.unread ? " chat-new" : "")}
+                          aria-label={"Переписка: " + s.name}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setTalk(s.id)
+                          }}
+                        >
+                          <MessageSquare size={15} />
+                          {chats[s.id]?.unread ? "Новое: " + chats[s.id].unread : "Написать"}
+                        </button>
+                      )}
                     </td>
                     <td>
                       <span

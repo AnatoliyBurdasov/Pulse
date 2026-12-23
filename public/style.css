@@ -2369,3 +2369,19 @@ tbody tr:hover td {
   .top-inner > nav { gap: 0 12px; }
   .top-inner > nav > a { min-height: 35px; padding-block: 7px; }
 }
+
+/* Teacher-pupil messages */
+.chat{display:flex;flex-direction:column;gap:12px;min-width:min(420px,100%)}
+.chat-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow-y:auto}
+.chat-list li p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-list li small{opacity:.6;font-size:12px}
+.chat-mine,.chat-theirs{max-width:85%;padding:8px 12px;border-radius:14px}
+.chat-mine{align-self:flex-end;background:var(--pale)}
+.chat-theirs{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.chat form{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.chat textarea{width:100%;resize:vertical}
+.chat-error{color:var(--red);margin:0}
+.chat-open{position:relative}
+.chat-open b{margin-left:4px}
+.chat-open{display:inline-flex;align-items:center;gap:4px;font-size:13px;margin-left:8px}
+.chat-new{font-weight:700;color:var(--red)}

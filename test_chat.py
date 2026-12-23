@@ -1,0 +1,110 @@
+"""Messages between the teacher and one pupil: private, only during the test, also through the tunnel."""
+import contextlib
+import http.client
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+import server
+import tunnel
+from usage_meter import UsageMeter
+
+
+class ChatTests(unittest.TestCase):
+    def test_private_thread_during_test_only(self):
+        with tempfile.TemporaryDirectory() as td, contextlib.ExitStack() as stack:
+            path = Path(td)
+            for k, v in {"DATA": path, "DB": path / "pulse.sqlite3", "PREVIEW": False, "URLS": []}.items():
+                stack.enter_context(patch.object(server, k, v, create=True))
+            # Login limits are process-wide: keep this test's attempts out of other tests.
+            stack.enter_context(patch.object(server, "ATTEMPTS", {}))
+            server.initialize()
+            teacher = server.Server(("127.0.0.1", 0), server.Handler)
+            pupil = server.Server(("127.0.0.1", 0), server.StudentHandler)
+            lesson = tunnel.Lesson(pupil, UsageMeter(path / "ngrok_usage.sqlite3"))
+            origin = "https://pulse-test.ngrok-free.dev"
+            lesson.origin, lesson.provider, lesson.state = origin, "ngrok", "ready"
+            stack.enter_context(patch.object(server, "LESSON", lesson))
+            for httpd in (teacher, pupil):
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                stack.callback(httpd.server_close)
+                stack.callback(httpd.shutdown)
+
+            def req(httpd, url, method="GET", data=None, headers=None, wanted=200):
+                c = http.client.HTTPConnection("127.0.0.1", httpd.server_port, timeout=10)
+                try:
+                    c.request(method, url, None if data is None else json.dumps(data),
+                              {"Content-Type": "application/json", **(headers or {})})
+                    r = c.getresponse()
+                    b = r.read()
+                    self.assertEqual(r.status, wanted, (url, b[:200]))
+                    return b, dict(r.getheaders())
+                finally:
+                    c.close()
+
+            _, h = req(teacher, "/api/teacher/login", "POST", {"password": (path / "teacher.txt").read_text().strip()})
+            auth = {"Cookie": h["Set-Cookie"].split(";")[0]}
+
+            def t(url, method="GET", data=None, wanted=200):
+                return req(teacher, "/api/" + url, method, data, auth, wanted)
+
+            question = dict(type="short", prompt="Demo", answer="ok", options=[], points=1)
+            w = json.loads(t("works", "POST", dict(title="Chat", status="active", questions=[question]))[0])
+            wid, join = w["id"], "/api/join/" + w["code"]
+            lesson.grants.add(w["code"])
+            remote = {"Host": "pulse-test.ngrok-free.dev", "X-Forwarded-Proto": "https", "Origin": origin,
+                      "X-Forwarded-For": "203.0.113.5"}
+
+            def p(url, method="GET", data=None, cookie=None, wanted=200):
+                b, h = req(pupil, join + url, method, data, {**remote, **({"Cookie": cookie} if cookie else {})}, wanted)
+                return json.loads(b), h
+
+            def sign_in(name):
+                view, h = p("/login", "POST", {"name": name, "pin": "1234"})
+                return view["student"]["id"], h["Set-Cookie"].split(";")[0]
+
+            first, one = sign_in("Test One")
+            second, two = sign_in("Test Two")
+            p("/chat", wanted=401)
+            p("/chat", "POST", {"text": "hi"}, wanted=401)
+            p("/chat", "POST", {"text": "question"}, one)
+            t("works/" + wid + "/chat/" + first, "POST", {"text": "answer"})
+            self.assertEqual([(m["teacher"], m["text"]) for m in p("/chat", cookie=one)[0]["messages"]],
+                             [(False, "question"), (True, "answer")])
+            self.assertEqual(len(p("", cookie=one)[0]["work"]["chat"]), 2)
+            self.assertEqual(p("/chat", cookie=two)[0]["messages"], [])
+            self.assertEqual(p("", cookie=two)[0]["work"]["chat"], [])
+            threads = json.loads(t("works/" + wid)[0])["chat"]
+            self.assertEqual((list(threads), threads[first]["unread"]), ([first], 1))
+            t("works/" + wid + "/chat/" + first, "PATCH", {})
+            self.assertEqual(json.loads(t("works/" + wid)[0])["chat"][first]["unread"], 0)
+
+            for bad in ({"text": "  "}, {"text": "x" * 501}, {"text": 5}, {"text": "a", "teacher": True}):
+                p("/chat", "POST", bad, one, 400)
+            t("works/" + wid + "/chat/unknown", "POST", {"text": "x"}, 404)
+            req(teacher, "/api/works/" + wid + "/chat/" + first, "POST", {"text": "x"}, wanted=401)
+            # A pupil cannot reach the teacher routes through the tunnel, or write from another site.
+            req(pupil, "/api/works/" + wid + "/chat/" + first, "POST", {"text": "x"}, remote, wanted=404)
+            req(pupil, join + "/chat", "POST", {"text": "x"},
+                {**remote, "Origin": "https://evil.example", "Cookie": one}, wanted=403)
+
+            p("", "PATCH", {"studentId": first, "answers": ["ok"], "submit": True, "revisionNumber": 0}, one)
+            p("/chat", "POST", {"text": "late"}, one, 409)
+            p("/chat", cookie=one, wanted=409)
+            self.assertNotIn("chat", p("", cookie=one)[0]["work"])
+            t("works/" + wid + "/chat/" + first, "POST", {"text": "late"}, 409)
+            self.assertEqual(len(json.loads(t("works/" + wid)[0])["chat"][first]["messages"]), 2)
+
+            for _ in range(20):
+                p("/chat", "POST", {"text": "again"}, two)
+            p("/chat", "POST", {"text": "too fast"}, two, 429)
+
+            t("works/" + wid, "DELETE")
+            with server.database() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

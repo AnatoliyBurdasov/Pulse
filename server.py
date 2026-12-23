@@ -16,6 +16,7 @@ import mimetypes
 import os
 from pathlib import Path
 import random
+import chat
 import remediation
 import knowledge
 import adaptive
@@ -781,6 +782,7 @@ def initialize(reset=False):
                 UNIQUE(work, name_key)
             );
             CREATE TABLE IF NOT EXISTS pulse_control(student TEXT PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE, state TEXT NOT NULL);
+            """ + chat.TABLE + """;
             CREATE TABLE IF NOT EXISTS roster_groups(label_key TEXT PRIMARY KEY,label TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS roster_archive(pid TEXT PRIMARY KEY REFERENCES knowledge_profiles(id) ON DELETE CASCADE);
             CREATE TABLE IF NOT EXISTS sessions(
@@ -1072,6 +1074,8 @@ def student_view(work, student, db=None):
             details["controlState"]=monitor.public(monitor.read(db,student["id"]))
             if work["control"].get("shuffle"):
                 student=monitor.display(work,student,details)
+    if db is not None and student and chat.is_open(work,student):
+        details["chat"]=chat.thread(db,student["id"])
     return {"work": details, "student": student}
 
 
@@ -1604,11 +1608,18 @@ class Handler(BaseHTTPRequestHandler):
                 return finish_test(db,work,data if method=="POST" else None)
             if len(path) == 3 and path[2] in ("remediation-preview", "remediation") and method == "POST":
                 return remediation_request(db, work, data, path[2] == "remediation")
+            if len(path) == 4 and path[2] == "chat" and method in ("POST","PATCH"):
+                student=next((x for x in work["students"] if x["id"]==path[3] and not x.get("demo")),None)
+                require(student,"Ученик не найден.",404)
+                if method == "PATCH":
+                    return chat.read(db,student["id"])
+                return chat.add(db,work,student,data,True)
             if len(path) == 4 and path[2] == "students" and method == "PATCH":
                 return grade_student(db, work, path[3], data)
             if len(path) == 2:
                 if method == "GET":
-                    return monitor.teacher(db,work)
+                    threads=chat.overview(db,work)
+                    return {**monitor.teacher(db,work),**({"chat":threads} if threads else {})}
                 if method == "DELETE":
                     db.execute("DELETE FROM works WHERE id=?", (wid,))
                     audio.remove(DATA, wid)
@@ -1784,7 +1795,8 @@ class Handler(BaseHTTPRequestHandler):
                 return audio.load(DATA, work["id"], path[3])
             except audio.AudioError as exc:
                 raise Problem(str(exc), exc.status) from None
-        if len(path) == 2 and self.command in ("GET", "PATCH"):
+        talk = path[2:] == ["chat"] and self.command in ("GET", "POST")
+        if talk or (len(path) == 2 and self.command in ("GET", "PATCH")):
             row = db.execute(
                 "SELECT students.state FROM students JOIN sessions ON students.id=sessions.student "
                 "WHERE students.work=? AND sessions.token_hash=? AND sessions.expires>?",
@@ -1796,6 +1808,13 @@ class Handler(BaseHTTPRequestHandler):
                 student=None
             if exclusive and (not student or profiles.owned(db,student["id"])!=pid):
                 raise Problem("Откройте работу заново из личного кабинета.",401)
+            if talk:
+                require(student and work["status"] != "draft", "Сначала войдите в работу.", 401)
+                if self.command == "GET":
+                    require(chat.is_open(work, student), "Переписка доступна только во время теста.", 409)
+                    return {"messages": chat.thread(db, student["id"])}
+                check_attempts(("chat", student["id"]), 20, 60)
+                return chat.add(db, work, student, data, False)
             if self.command == "GET":
                 return student_view(work, student, db)
             require(student, "Снова войдите с персональным кодом или по имени и ПИН-коду.", 401)
@@ -2042,7 +2061,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif re.fullmatch(r"/join/[a-zA-Z0-9_-]{14}",path) and urlsplit(self.path).query=="cabinet=1":
                         self.serve_static("/pupil.html")
                     else:self.serve_static(path)
-            except (Problem,monitor.MonitorError) as exc:
+            except (Problem,monitor.MonitorError,chat.ChatError) as exc:
                 self.cookies = []
                 self.respond({"error": str(exc)}, exc.status)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
@@ -2098,7 +2117,7 @@ class StudentHandler(Handler):
                 with database(write=request=="POST") as db:
                     result=self.cabinet_route(db,path[5:].split("/"),body)
             return self.respond(result)
-        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|audio/[0-9]{1,6}))?", path)
+        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|chat|audio/[0-9]{1,6}))?", path)
         require(match, "Страница недоступна.", 404)
         api, code, suffix = match.groups()
         # A current cabin session may access just its explicitly assigned or owned work,
@@ -2113,7 +2132,7 @@ class StudentHandler(Handler):
             return self.serve_static("/pupil.html")
         require(
             ((suffix or "").startswith("/audio/") and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
-            or (not suffix and request in ("GET", "PATCH")),
+            or (not suffix and request in ("GET", "PATCH")) or (suffix == "/chat" and request in ("GET", "POST")),
             "Страница недоступна.",
             404,
         )
