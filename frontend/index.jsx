@@ -412,10 +412,19 @@ function Dashboard({ route, session, login }) {
         new: "Новая работа",
       }[page] || "Мои работы")
   }, [page])
-  const act = async (action, w) => {
+  const act = async (action, w, value) => {
+    if (action === "kind") {
+      try {
+        await api("works/" + w.id, "PATCH", { kind: value })
+        refresh()
+      } catch (e) {
+        notify(e.message)
+      }
+      return
+    }
     if (action === "copy") {
-      const { title, group, subject, color, questions, showResults } = w
-      setSeed({ title: (title + " (копия)").slice(0, 160), group, subject, color, questions, showResults })
+      const { title, group, subject, color, questions, showResults, kind } = w
+      setSeed({ title: (title + " (копия)").slice(0, 160), group, subject, color, questions, showResults, kind })
       setModal(null)
       go("/new")
       return

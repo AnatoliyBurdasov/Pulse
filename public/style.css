@@ -618,6 +618,21 @@ nav a.on:after {
 .tabs button.on span {
   background: #e2eaff;
 }
+.kind-tabs {
+  margin-bottom: 8px;
+}
+.work-kind {
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  max-width: 100%;
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid #dfe5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #647188;
+}
 .cards {
   display: grid;
   gap: 20px;

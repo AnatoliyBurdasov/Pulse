@@ -42,7 +42,7 @@ import {
   symbols,
   types,
 } from "./ui"
-import { Subject } from "./home"
+import { Subject, kindNames } from "./home"
 const coverNames = ["Биология", "Математика", "Астрономия", "География", "Литература", "Физика"]
 export function read(file) {
   return new Promise((resolve, reject) => {
@@ -559,7 +559,7 @@ function Form({ original, seed, act }) {
     wait(status)
     fail("")
     try {
-      const { title, group, subject, color, showResults, control } = w
+      const { title, group, subject, color, showResults, control, kind = "" } = w
       const questions = w.questions.map((q) =>
         q.type === "blank"
           ? { ...q, alternatives: q.alternatives.map((x) => x.trim()).filter(Boolean) }
@@ -574,6 +574,7 @@ function Form({ original, seed, act }) {
         showResults,
         status,
         control,
+        kind,
       })
       dirty.current = false
       go(status === "draft" ? "/" : "/work/" + res.id)
@@ -616,6 +617,14 @@ function Form({ original, seed, act }) {
               placeholder="Название работы"
               onChange={(e) => change({ title: e.target.value })}
             />
+          </Field>
+          <Field label="Тип работы">
+            <select value={w.kind || ""} onChange={(e) => change({ kind: e.target.value })}>
+              <option value="">Без типа</option>
+              {Object.entries(kindNames).map(([v, name]) => (
+                <option key={v} value={v}>{name}</option>
+              ))}
+            </select>
           </Field>
           <div className="pair">
             <Field label="Предмет">

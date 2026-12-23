@@ -57,7 +57,7 @@ GENERATING = threading.BoundedSemaphore(2)
 RATE_LOCK = threading.Lock()
 ATTEMPTS = {}
 import monitor
-WORK_KEYS = {"control", "title", "group", "subject", "color", "questions", "showResults", "status"}
+WORK_KEYS = {"control", "title", "group", "subject", "color", "questions", "showResults", "status", "kind"}
 COLORS = {"blue", "green", "orange", "purple", "pink", "teal"}
 
 
@@ -256,6 +256,16 @@ def question(value, number):
     return q
 
 
+# Teacher-only label used to group the list of works. An empty value means "no type".
+WORK_KINDS = ("test", "homework", "class", "training")
+
+
+def work_kind(value):
+    kind = value.get("kind", "")
+    require(kind == "" or kind in WORK_KINDS, "Выберите тип работы.")
+    return {"kind": kind} if kind else {}
+
+
 def work_spec(value):
     if "control" in value:monitor.settings(value["control"])
     status = value.get("status", "draft")
@@ -283,6 +293,7 @@ def work_spec(value):
         showResults=show if status!="active" or not monitor.on(value) else False,
         **({"control":monitor.settings(value["control"])} if "control" in value else {}),
         questions=questions,
+        **work_kind(value),
     )
 
 
@@ -1593,6 +1604,13 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "DELETE":
                     db.execute("DELETE FROM works WHERE id=?", (wid,))
                     return {"ok": True}
+                if method == "PATCH" and set(data) == {"kind"}:
+                    # Changing only the label must not touch dates, pupils, status or questions.
+                    stored = json.loads(db.execute("SELECT spec FROM works WHERE id=?", (wid,)).fetchone()[0])
+                    stored.pop("kind", None)
+                    stored.update(work_kind(data))
+                    db.execute("UPDATE works SET spec=? WHERE id=?", (encode(stored), wid))
+                    return work_by_id(db, wid)
                 if method == "PATCH":
                     spec = work_spec({**work, **{k: v for k, v in data.items() if k in WORK_KEYS}})
                     if work["students"] and "control" in data:

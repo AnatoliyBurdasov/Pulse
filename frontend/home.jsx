@@ -104,6 +104,13 @@ export function Subject({ color }) {
   )
 }
 
+export const workKinds = [
+  ["test", "Тесты"],
+  ["homework", "Домашние задания"],
+  ["class", "Работа на уроке"],
+  ["training", "Тренировки"],
+]
+export const kindNames = { test: "Тест", homework: "Домашнее задание", class: "Работа на уроке", training: "Тренировка" }
 export function WorkMenu({ w, act }) {
   return (
     <Popup
@@ -191,6 +198,17 @@ function Card({ w, act }) {
             <span key={i}>{m}</span>
           ))}
         </div>
+        <select
+          className="work-kind"
+          aria-label={"Тип работы «" + w.title + "»"}
+          value={w.kind || ""}
+          onChange={(e) => act("kind", w, e.target.value)}
+        >
+          <option value="">Без типа</option>
+          {Object.entries(kindNames).map(([v, name]) => (
+            <option key={v} value={v}>{name}</option>
+          ))}
+        </select>
       </div>
       <div className="row spread card-bottom">
         {draft ? (
@@ -255,6 +273,7 @@ const allStatuses = {
 }
 export function Home({ works, act, session }) {
   const [tab, setTab] = useState("all"),
+    [kind, setKind] = useState("all"),
     [group, setGroup] = useState(""),
     [subject, setSubject] = useState(""),
     [query, setQuery] = useState(""),
@@ -267,10 +286,13 @@ export function Home({ works, act, session }) {
       (!subject || w.subject === subject) &&
       [w.title, w.subject, w.group].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const items = (k) => (k === "all" ? base : base.filter((w) => w.status === k))
+  const ofKind = (list, k) => (k === "all" ? list : list.filter((w) => (w.kind || "none") === k))
+  const inKind = ofKind(base, kind)
+  const items = (k) => (k === "all" ? inKind : inKind.filter((w) => w.status === k))
   const filtered = items(tab)
   function reset() {
     setTab("all")
+    setKind("all")
     setQuery("")
     setGroup("")
     setSubject("")
@@ -351,6 +373,13 @@ export function Home({ works, act, session }) {
             ))}
           </div>
         </div>
+      </div>
+      <div className="tabs kind-tabs" aria-label="Тип работы">
+        {[["all", "Все типы"], ...workKinds, ["none", "Без типа"]].map(([k, name]) => (
+          <button className={k === kind ? "on" : ""} aria-pressed={k === kind} key={k} onClick={() => setKind(k)}>
+            {name} <span>{ofKind(base, k).length}</span>
+          </button>
+        ))}
       </div>
       <div className="tabs">
         {Object.entries(allStatuses).map(([k, name]) => (
