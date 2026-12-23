@@ -9,6 +9,7 @@ export function pulseTeacherLinks(section){
  const links=[
   ['/','Работы','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   ['/ai','AI Test Generator','M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5Z M19 2v6 M16 5h6 M20 17v4 M18 19h4'],
+  ['/audio.html','Аудирование','M4 14v-2a8 8 0 0 1 16 0v2 M4 14h3v6H4z M17 14h3v6h-3z'],
   ['/bank.html','Банк заданий','M4 4h5v16H4z M11 4h4v16h-4z M17 6l3-1 3 14-3 1z'],
   ['/students','Ученики','M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12.5 7a4 4 0 1 0-8 0a4 4 0 0 0 8 0 M16 3.2a4 4 0 0 1 0 7.6 M18 15a4 4 0 0 1 4 4v2'],
   ['/reports','Отчёты','M4 4v16h17 M9 16v-5 M14 16V5 M19 16V9'],

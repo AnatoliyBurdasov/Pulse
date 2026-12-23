@@ -643,6 +643,41 @@ function useAttempt(endpoint, initial, onExit) {
   return { view, change, request, resolve, retry: () => schedule() }
 }
 
+// The recording is downloaded only when asked for, to save tunnel traffic.
+function Listening({ endpoint }) {
+  const [url, setUrl] = useState("")
+  const [state, setState] = useState("")
+  async function load() {
+    setState("load")
+    try {
+      const ngrok = /\.ngrok-free\.(?:dev|app)$/.test(location.hostname)
+      const r = await fetch("/api/" + endpoint + "/audio", {
+        cache: "no-store",
+        headers: ngrok ? { "ngrok-skip-browser-warning": "1" } : {},
+      })
+      if (!r.ok) throw Error()
+      setUrl(URL.createObjectURL(await r.blob()))
+      setState("")
+    } catch {
+      setState("error")
+    }
+  }
+  useEffect(() => () => url && URL.revokeObjectURL(url), [url])
+  return (
+    <section className="surface pad stack stu-audio">
+      <h3>Аудирование</h3>
+      {url ? (
+        <audio controls controlsList="nodownload" src={url} style={{ width: "100%" }} />
+      ) : (
+        <button type="button" className="btn primary" disabled={state === "load"} onClick={load}>
+          {state === "load" ? "Загружаю запись…" : "Загрузить запись"}
+        </button>
+      )}
+      {state === "error" && <p>Не удалось загрузить запись. Проверьте связь и нажмите ещё раз.</p>}
+    </section>
+  )
+}
+
 function Attempt({ endpoint, initial, onExit }) {
   const { view, change, request, resolve, retry } = useAttempt(endpoint, initial, onExit)
   const { student, work, action, answers, conflicts, invalid, error, notice } = view
@@ -721,6 +756,7 @@ function Attempt({ endpoint, initial, onExit }) {
           )}
         </div>
         <h1>{work.title}</h1>
+        {work.audio && <Listening endpoint={endpoint} />}
         {error && (
           <div className="stu-alert">
             <ErrorLine error={error} />

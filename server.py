@@ -25,6 +25,7 @@ import cabinet
 import avatars
 import journal
 import homework
+import audio
 import progress_reports
 import re
 import secrets
@@ -1039,6 +1040,8 @@ def released_question(q):
 def student_view(work, student, db=None):
     details = {key: work[key] for key in ("title", "group", "subject", "status", "showResults", "demo")}
     details["questionCount"] = len(work["questions"])
+    if student and db is not None and audio.find(DATA, work["id"]):
+        details["audio"] = True
     if student:
         rule=homework.rule_for_student(db,work["id"],student) if db is not None else None
         if rule:
@@ -1289,7 +1292,7 @@ class Handler(BaseHTTPRequestHandler):
         policy = (
             "default-src 'self'; base-uri 'none'; form-action 'self'; "
             "object-src 'none'; img-src 'self' data: blob:; font-src 'self' data:; "
-            "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'"
+            "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; media-src 'self' blob:"
         )
         if self.path.split("?")[0] in ("/ocr/worker.min.js", "/ocr/pdf.worker.js"):
             policy = policy.replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';")
@@ -1608,6 +1611,7 @@ class Handler(BaseHTTPRequestHandler):
                     return monitor.teacher(db,work)
                 if method == "DELETE":
                     db.execute("DELETE FROM works WHERE id=?", (wid,))
+                    audio.remove(DATA, wid)
                     return {"ok": True}
                 if method == "PATCH" and set(data) == {"kind"}:
                     # Changing only the label must not touch dates, pupils, status or questions.
@@ -1768,6 +1772,18 @@ class Handler(BaseHTTPRequestHandler):
                 insert_student(db, work["id"], student, password_hash(pin))
             self.session(db, student["id"], code)
             return student_view(work, student, db)
+        if path[2:] == ["audio"] and self.command == "GET":
+            row = db.execute(
+                "SELECT students.id FROM students JOIN sessions ON students.id=sessions.student "
+                "WHERE students.work=? AND sessions.token_hash=? AND sessions.expires>?",
+                (work["id"], token_hash, int(time.time())),
+            ).fetchone()
+            require(row and work["status"] != "draft" and (not exclusive or profiles.owned(db,row["id"])==pid),
+                    "Сначала войдите в работу.", 401)
+            try:
+                return audio.load(DATA, work["id"])
+            except audio.AudioError as exc:
+                raise Problem(str(exc), exc.status) from None
         if len(path) == 2 and self.command in ("GET", "PATCH"):
             row = db.execute(
                 "SELECT students.state FROM students JOIN sessions ON students.id=sessions.student "
@@ -1957,8 +1973,30 @@ class Handler(BaseHTTPRequestHandler):
             except knowledge.KnowledgeError as exc:
                 raise Problem(str(exc), exc.status) from None
         avatar_upload=len(path)==4 and path[:2]==["knowledge","profiles"] and path[3]=="avatar"
-        data = self.request_body(avatars.ENCODED+1024 if avatar_upload else MAX_BODY) if mutate else {}
+        audio_upload = len(path)==2 and path[0]=="audio"
+        if audio_upload and method == "POST":
+            # Check the sign-in before accepting a large body.
+            with database() as db:
+                self.require_teacher(db)
+        data = self.request_body(avatars.ENCODED+1024 if avatar_upload else audio.ENCODED+1024 if audio_upload else MAX_BODY) if mutate else {}
         with database(write=mutate or path == ["teacher", "session"]) as db:
+            if path[0] == "audio":
+                self.require_teacher(db)
+                ids = [row[0] for row in db.execute("SELECT id FROM works WHERE demo=0")]
+                if method == "GET" and len(path) == 1:
+                    return {"works": [wid for wid in ids if audio.find(DATA, wid)]}
+                require(len(path) == 2 and path[1] in ids, "Работа не найдена.", 404)
+                try:
+                    if method == "GET":
+                        return audio.load(DATA, path[1])
+                    if method == "POST":
+                        return audio.save(DATA, path[1], data.get("data"))
+                    if method == "DELETE":
+                        audio.remove(DATA, path[1])
+                        return {"ok": True}
+                except audio.AudioError as exc:
+                    raise Problem(str(exc), exc.status) from None
+                raise Problem("Метод не поддерживается.", 405)
             if path[0] == "teacher" and len(path) == 2:
                 return self.teacher_route(db, path[1], data)
             if path[0] == "cabinet":
@@ -1990,7 +2028,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.student_only(path)
                 elif path.startswith("/api/"):
                     payload = self.api(path[5:].rstrip("/").split("/"))
-                    if isinstance(payload, avatars.Picture):
+                    if isinstance(payload, audio.Sound):
+                        self.respond(payload.data, mime=payload.mime)
+                    elif isinstance(payload, avatars.Picture):
                         self.respond(payload.data, mime="image/png")
                     elif isinstance(payload, progress_reports.Download):
                         self.respond(payload.data, mime=payload.mime, filename=payload.filename)
@@ -2057,7 +2097,7 @@ class StudentHandler(Handler):
                 with database(write=request=="POST") as db:
                     result=self.cabinet_route(db,path[5:].split("/"),body)
             return self.respond(result)
-        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout))?", path)
+        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|audio))?", path)
         require(match, "Страница недоступна.", 404)
         api, code, suffix = match.groups()
         # A current cabin session may access just its explicitly assigned or owned work,
@@ -2071,7 +2111,8 @@ class StudentHandler(Handler):
             require(request in ("GET", "HEAD") and not suffix, "Страница недоступна.", 404)
             return self.serve_static("/pupil.html")
         require(
-            (suffix and request == "POST") or (not suffix and request in ("GET", "PATCH")),
+            (suffix == "/audio" and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
+            or (not suffix and request in ("GET", "PATCH")),
             "Страница недоступна.",
             404,
         )
@@ -2092,6 +2133,9 @@ class StudentHandler(Handler):
                 granted=code in LESSON.grants
                 require(granted or cabin_allowed(db),"Приглашение недействительно.",404)
                 result = self.join_route(db, path[5:].split("/"), body,cabinet_only=not granted)
+                sound = result if isinstance(result, audio.Sound) else None
+                if sound:
+                    result = {}
                 if self.request_meter and result.get("student"):
                     sid=result["student"]["id"]
                     pid=profiles.owned(db,sid)
@@ -2099,6 +2143,8 @@ class StudentHandler(Handler):
                     self.meter_saved = request=="PATCH" and "answers" in body
                     if self.request_meter.eco:
                         result["work"]["eco"]=True
+        if sound:
+            return self.respond(sound.data, mime=sound.mime)
         self.respond(result)
 
 

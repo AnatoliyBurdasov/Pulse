@@ -417,7 +417,7 @@ for (const bundle of ["app", "pupil"]) {
 }
 
 test("меню преподавателя: девять разделов, на отдельных страницах обычные переходы", () => {
-  const expected = ["/", "/ai", "/bank.html", "/students", "/reports", "/knowledge.html", "/adaptive.html", "/desk.html", "/smart.html"];
+  const expected = ["/", "/ai", "/audio.html", "/bank.html", "/students", "/reports", "/knowledge.html", "/adaptive.html", "/desk.html", "/smart.html"];
   const h = L.component("app", "Разделы преподавателя", { globals: { pulseStandalone: null } });
   const links = L.all(h.render("/reports"), (n) => n.type === "a");
   assert.deepEqual(links.map((n) => n.props.href), expected);
