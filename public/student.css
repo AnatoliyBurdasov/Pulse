@@ -360,3 +360,13 @@
 /* Messages with the teacher */
 .chat-button{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .stu-main{padding-bottom:88px}
+
+/* Recording pinned above the question it belongs to */
+.stu-player { position: sticky; top: 0; z-index: 15; display: grid; gap: 8px; padding: 10px 12px; background: var(--pale); border: 2px solid var(--blue); border-radius: 14px; box-shadow: 0 8px 18px rgba(24,35,55,.14); }
+.stu-main .stu-player .stu-audio { padding: 0; background: none; border: 0; box-shadow: none; gap: 6px; }
+.stu-player .stu-audio h3 { font-size: 15px; margin: 0; }
+.stu-player audio { display: block; height: 40px; }
+.stu-tracks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.stu-tracks button { min-width: 40px; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; }
+.stu-tracks button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.stu-main .sheet.pinned { scroll-margin-top: 157px; }

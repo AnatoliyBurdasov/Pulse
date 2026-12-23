@@ -679,6 +679,43 @@ function Listening({ endpoint, number, title }) {
   )
 }
 
+// One recording at a time, pinned above the question it belongs to. All players stay mounted,
+// so a loaded recording is not downloaded again when the pupil switches between them.
+function Recordings({ endpoint, numbers, instruction }) {
+  const wanted = Number(/^Recordings? (\d+)/.exec(instruction || "")?.[1]) || 0
+  const [chosen, setChosen] = useState(0)
+  const box = useRef(null)
+  useEffect(() => {
+    if (wanted >= 1 && wanted <= numbers.length) setChosen(wanted - 1)
+  }, [wanted, instruction, numbers.length])
+  const current = Math.min(chosen, numbers.length - 1)
+  const pauseOthers = (keep) => box.current?.querySelectorAll("audio").forEach((a) => a !== keep && a.pause())
+  useEffect(() => pauseOthers(box.current?.querySelector("[data-current] audio")), [current])
+  return (
+    <div className="stu-player" ref={box} onPlayCapture={(e) => pauseOthers(e.target)}>
+      {numbers.length > 1 && (
+        <div className="stu-tracks" role="group" aria-label="Записи">
+          <span className="muted">Запись</span>
+          {numbers.map((number, i) => (
+            <button key={number} type="button" aria-pressed={i === current} onClick={() => setChosen(i)}>
+              {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {numbers.map((number, i) => (
+        <div key={number} hidden={i !== current} data-current={i === current ? "" : undefined}>
+          <Listening
+            endpoint={endpoint}
+            number={number}
+            title={numbers.length > 1 ? "Запись " + (i + 1) : "Аудирование"}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Attempt({ endpoint, initial, onExit }) {
   const { view, change, request, resolve, retry } = useAttempt(endpoint, initial, onExit)
   const { student, work, action, answers, conflicts, invalid, error, notice } = view
@@ -712,7 +749,9 @@ function Attempt({ endpoint, initial, onExit }) {
     else {
       setIndex(next)
       setMissing(true)
-      window.scrollTo(0, 0)
+      const sheet = main.current?.querySelector(".sheet.pinned")
+      if (sheet) sheet.scrollIntoView({ block: "start" })
+      else window.scrollTo(0, 0)
     }
   }
   function confirm() {
@@ -757,15 +796,6 @@ function Attempt({ endpoint, initial, onExit }) {
           )}
         </div>
         <h1>{work.title}</h1>
-        {Array.isArray(work.audio) &&
-          work.audio.map((number, i) => (
-            <Listening
-              key={number}
-              endpoint={endpoint}
-              number={number}
-              title={work.audio.length > 1 ? "Запись " + (i + 1) : "Аудирование"}
-            />
-          ))}
         {error && (
           <div className="stu-alert">
             <ErrorLine error={error} />
@@ -796,8 +826,16 @@ function Attempt({ endpoint, initial, onExit }) {
             </div>
           </section>
         )}
+        {Array.isArray(work.audio) && work.audio.length > 0 && (
+          <Recordings
+            endpoint={endpoint}
+            numbers={work.audio}
+            instruction={editable ? work.questions[index]?.instruction : ""}
+          />
+        )}
         {editable ? (
           <AnswerSheet
+            pinned={Array.isArray(work.audio) && work.audio.length > 0}
             w={work}
             answers={answers}
             index={index}

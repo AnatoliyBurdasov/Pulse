@@ -393,18 +393,22 @@ export function AnswerSheet({
   finish,
   label = "Сдать работу",
   busy = false,
+  pinned = false,
   children,
 }) {
+  const sheet = useRef(null)
   const q = w.questions[i],
     n = w.questions.length,
     answered = answers.filter((a, j) => complete(w.questions[j], a)).length
   function jump(j) {
     setIndex(j)
-    window.scrollTo(0, 0)
+    // With a pinned player the question itself must stay in view, not the top of the page.
+    if (pinned) sheet.current?.scrollIntoView({ block: "start" })
+    else window.scrollTo(0, 0)
   }
   return (
     <>
-      <section className="surface pad">
+      <section className={"surface pad" + (pinned ? " sheet pinned" : "")} ref={sheet}>
         <div className="spread row">
           <b>
             Вопрос {i + 1} из {n}
