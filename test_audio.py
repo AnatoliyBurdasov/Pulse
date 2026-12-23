@@ -1,6 +1,10 @@
 """Recording for a work: teacher uploads, only a signed-in pupil downloads, also through the tunnel."""
 import base64
 import contextlib
+import io
+import os
+import random
+import wave
 import http.client
 import json
 from pathlib import Path
@@ -8,6 +12,7 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
+import audio
 import server
 import tunnel
 from usage_meter import UsageMeter
@@ -96,6 +101,32 @@ class AudioTests(unittest.TestCase):
             t("audio/" + w["id"], "POST", upload)
             t("works/" + w["id"], "DELETE")
             self.assertEqual(list((path / "audio").iterdir()), [])
+
+
+class CompressionTests(unittest.TestCase):
+    @unittest.skipUnless(os.access(audio.ENCODER, os.X_OK), "no built-in encoder on this system")
+    def test_smaller_copy_is_served_and_original_kept(self):
+        out = io.BytesIO()
+        with wave.open(out, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            w.writeframes(random.Random(1).randbytes(44100 * 4 * 2))
+        raw = out.getvalue()
+        with tempfile.TemporaryDirectory() as td:
+            saved = audio.save(td, "work", base64.b64encode(raw).decode())
+            self.assertEqual(saved["original"], len(raw))
+            self.assertLess(saved["size"], len(raw) // 5)
+            self.assertEqual(audio.load(td, "work", saved["number"]).mime, "audio/mp4")
+            self.assertEqual([p.read_bytes() for p in (Path(td) / "audio_original").iterdir()], [raw])
+            audio.remove(td, "work")
+            self.assertEqual([p for p in Path(td).rglob("*") if p.is_file()], [])
+
+    def test_file_that_cannot_be_compressed_is_stored_unchanged(self):
+        with tempfile.TemporaryDirectory() as td:
+            saved = audio.save(td, "work", base64.b64encode(SOUND).decode())
+            self.assertEqual(audio.load(td, "work", saved["number"]).data, SOUND)
+            self.assertFalse((Path(td) / "audio_original").exists())
 
 
 if __name__ == "__main__":

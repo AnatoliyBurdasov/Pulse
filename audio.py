@@ -3,11 +3,16 @@ import base64
 import binascii
 import os
 from pathlib import Path
+import subprocess
 
 LIMIT = 10 * 1024 * 1024
 COUNT = 20
 ENCODED = 4 * ((LIMIT + 2) // 3)
 TYPES = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav"}
+# macOS has this encoder built in. Elsewhere the recording is simply stored as uploaded.
+ENCODER = "/usr/bin/afconvert"
+BITRATE = 64000     # mono AAC: transparent for speech
+WORTH = 0.8         # keep the copy only if it saves at least a fifth
 
 
 class AudioError(Exception):
@@ -63,8 +68,30 @@ def remove(data_dir, wid, number=None):
         if not str(number).isdigit() or int(number) not in found:
             raise AudioError("Запись не найдена.", 404)
         found = {int(number): found[int(number)]}
-    for path in found.values():
+    for key, path in found.items():
         path.unlink()
+        # The untouched upload, kept beside the smaller copy.
+        stem = wid if key == 0 else f"{wid}.{key}"
+        for ext in TYPES:
+            (Path(data_dir) / "audio_original" / f"{stem}.{ext}").unlink(missing_ok=True)
+
+
+def compress(source, target):
+    """True when `target` now holds a clearly smaller speech-quality copy of `source`."""
+    if not os.access(ENCODER, os.X_OK):
+        return False
+    try:
+        done = subprocess.run(
+            [ENCODER, str(source), str(target), "-f", "m4af", "-d", "aac",
+             "-b", str(BITRATE), "-s", "2", "-q", "127", "-c", "1", "--mix"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        if done.returncode == 0 and 0 < target.stat().st_size <= source.stat().st_size * WORTH:
+            os.chmod(target, 0o600)
+            return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    target.unlink(missing_ok=True)
+    return False
 
 
 def save(data_dir, wid, encoded):
@@ -84,8 +111,20 @@ def save(data_dir, wid, encoded):
     number = max(found, default=0) + 1
     folder = Path(data_dir) / "audio"
     folder.mkdir(mode=0o700, exist_ok=True)
-    temp = folder / f"{wid}.part"
+    # A name of its own, so that two uploads at once cannot overwrite each other.
+    temp = folder / f"{wid}.{os.urandom(6).hex()}.part"
     with open(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as out:
         out.write(raw)
-    os.replace(temp, folder / f"{wid}.{number}.{ext}")
-    return {"ok": True, "number": number, "size": len(raw)}
+    small = temp.with_suffix(".small")
+    smaller = compress(temp, small)
+    # Choose the number after the slow part: another upload may have finished meanwhile.
+    number = max(files(data_dir, wid), default=0) + 1
+    if not smaller:
+        os.replace(temp, folder / f"{wid}.{number}.{ext}")
+        return {"ok": True, "number": number, "size": len(raw), "original": len(raw)}
+    originals = Path(data_dir) / "audio_original"
+    originals.mkdir(mode=0o700, exist_ok=True)
+    os.replace(temp, originals / f"{wid}.{number}.{ext}")
+    size = small.stat().st_size
+    os.replace(small, folder / f"{wid}.{number}.m4a")
+    return {"ok": True, "number": number, "size": size, "original": len(raw)}

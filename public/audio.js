@@ -36,17 +36,20 @@
     if (!files.length) return;
     input.disabled = true;
     const failed = [];
-    let done = 0;
+    let done = 0, before = 0, after = 0;
+    const mb = (bytes) => (bytes / 1048576).toFixed(2).replace(".", ",") + " МБ";
     for (const file of files) {
       say("Загружаю " + (done + failed.length + 1) + " из " + files.length + ": " + file.name);
       try {
         if (file.size > 10 * 1024 * 1024) throw Error("больше 10 МБ");
-        await request("audio/" + work.id, "POST", { data: await read(file) });
+        const saved = await request("audio/" + work.id, "POST", { data: await read(file) });
+        before += saved.original;
+        after += saved.size;
         done++;
       } catch (e) { failed.push(file.name + " (" + e.message + ")"); }
     }
     await draw();
-    say("Добавлено записей: " + done + " в работу «" + work.title + "»." + (failed.length ? " Не загружены: " + failed.join("; ") : ""));
+    say("Добавлено записей: " + done + " в работу «" + work.title + "»." + (after < before ? " Сжато для учеников: с " + mb(before) + " до " + mb(after) + "." : "") + (failed.length ? " Не загружены: " + failed.join("; ") : ""));
   }
 
   function recording(work, number, index) {

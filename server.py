@@ -1998,7 +1998,8 @@ class Handler(BaseHTTPRequestHandler):
             with database() as db:
                 self.require_teacher(db)
         data = self.request_body(avatars.ENCODED+1024 if avatar_upload else audio.ENCODED+1024 if audio_upload else MAX_BODY) if mutate else {}
-        with database(write=mutate or path == ["teacher", "session"]) as db:
+        # A recording upload only reads the database: no write lock while the sound is being compressed.
+        with database(write=(mutate and not audio_upload) or path == ["teacher", "session"]) as db:
             if path[0] == "audio":
                 self.require_teacher(db)
                 ids = [row[0] for row in db.execute("SELECT id FROM works WHERE demo=0")]
