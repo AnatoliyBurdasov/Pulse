@@ -35,3 +35,12 @@
   #teacher-name { display: none; }
   .import-finish .btn { white-space: normal; }
 }
+
+/* Several tests with recordings at once */
+.batch { grid-column: 1/-1; }
+.batch input[type="file"] { max-width: 100%; }
+.batch-row { display: grid; gap: 4px; justify-items: start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; overflow-wrap: anywhere; }
+.batch-sound { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }
+.batch-sound select { max-width: 100%; }
+.batch-good { color: #087052; font-weight: 600; }
+.batch-bad { color: var(--red); font-weight: 600; }
