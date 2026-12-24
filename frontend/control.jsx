@@ -15,7 +15,7 @@ export function pulseSettings({r,config,change}){
    }},names.map(([k,v])=>h("option",{value:k,key:k},v))),
    mode!=="free"&&[["tabs","Отмечать уходы и потерю фокуса"],["copy","Запретить копирование заданий"],["paste","Запретить вставку ответов"],["full","Запросить полный экран и отмечать выход"],["shuffle","Перемешать вопросы и варианты с одним ответом"]].map(([k,v])=>
      h("label",{key:k},h("input",{type:"checkbox",checked:!!config[k],onChange:e=>change({...config,[k]:e.target.checked})}),v)),
-   h("small",null,mode==="free"?"Без наблюдения и ограничений.":(mode==="exam"&&config.tabs?"После трёх уходов включится пауза до вашего разрешения. ":"Тест продолжается без паузы. ")+(config.tabs?"Потеря фокуса отмечается отдельно. ":"")+"Результаты можно открыть при завершении работы. Баллы за события не снижаются."));
+   h("small",null,mode==="free"?"Только локальные предупреждения ученику: без ограничений и записи событий.":(mode==="exam"&&config.tabs?"После трёх уходов включится пауза до вашего разрешения. ":"Тест продолжается без паузы. ")+(config.tabs?"Потеря фокуса отмечается отдельно. ":"")+"Результаты можно открыть при завершении работы. Баллы за события не снижаются."));
 }
 
 export function PulseControl({w,refresh,select}){
@@ -47,7 +47,7 @@ export function PulseControl({w,refresh,select}){
  const mode=enabled?(cfg.mode==="exam"?"Экзаменационный":"Контролируемый"):"Свободный";
  return h("section",{className:"pc-board surface"},
    h("div",{className:"row spread pc-flex"},
-     h("div",null,h("h2",null,"Контроль самостоятельности ",h("span",null,"Anti-Cheat")),
+     h("div",null,h("h2",null,"Контроль самостоятельности ",h("span",null,"Антихитрец")),
        h("small",null,mode+" режим"+(enabled&&!cfg.tabs?" · уходы не отслеживаются":"")+(!enabled&&students.length?" · Выберите режим до первого входа ученика.":""))),
      !w.students.length&&active&&h("button",{className:"btn secondary small",onClick:()=>{configure(cfg);setEdit(!edit)}},edit?"Отмена":"Настроить"),
      !!students.length&&enabled&&h("div",{className:"pc-pills"},h("b",null,"Учеников · "+students.length),active&&cfg.tabs&&h("b",null,"В тесте · "+inside),active&&cfg.tabs&&h("b",null,"Вне теста · "+out),!!paused&&h("b",null,"Пауза · "+paused))),
@@ -68,5 +68,5 @@ export function PulseControl({w,refresh,select}){
       h("div",{className:"pc-log"},h("div",{className:"row spread"},h("b",null,focus?students.find(s=>s.id===focus)?.name:"Журнал событий"),focus&&h("button",{className:"text-btn",onClick:()=>filter("")},"Все")),
        !only.length&&h("small",null,"Пока нет событий"),
        only.map(e=>h("div",{className:"pc-event",key:e.s.id+e.n},h("time",null,new Date(e.t).toLocaleTimeString("ru-RU")),h("span",null,h("b",null,e.s.name)," · ",labels[e.k]))))),
-     h("small",{className:"pc-note"},"События помогают выбрать вопросы для устной проверки. Переключение в Zoom или звонок тоже могут скрыть страницу. Оценки не меняются.")));
+     h("small",{className:"pc-note"},"Подозрительная активность — не доказательство списывания. События помогают выбрать вопросы для устной проверки. Переключение в Zoom или звонок тоже могут скрыть страницу. Оценки не меняются.")));
 }

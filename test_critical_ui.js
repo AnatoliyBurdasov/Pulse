@@ -222,7 +222,7 @@ for (const bundle of ["app", "pupil"]) {
   });
 }
 
-function controlled(bundle, { mode, store = storage(), respond, fullscreen } = {}) {
+function controlled(bundle, { mode, store = storage(), respond, fullscreen, attempt } = {}) {
   const sent = [], listeners = {}, made = [];
   let timers = [], id = 0, offline = false, refreshed = 0;
   const element = (tag) => {
@@ -236,7 +236,7 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen } = {
   const on = (n, f) => { listeners[n] = f; };
   const off = (n) => { delete listeners[n]; };
   const document = { hidden: false, fullscreenEnabled: !!fullscreen, fullscreenElement: null, documentElement: fullscreen || {}, body: element("body"),
-    createElement: element, hasFocus: () => true, querySelector: () => ({ contains: () => true }), addEventListener: on, removeEventListener: off };
+    createElement: element, hasFocus: () => true, querySelector: () => ({ contains: node => !!node }), addEventListener: on, removeEventListener: off };
   const h = L.component(bundle, "pulse-events-", {
     globals: {
       document, sessionStorage: store, location: { hostname: "localhost" }, AbortSignal,
@@ -251,7 +251,7 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen } = {
     },
   });
   const config = { mode, tabs: mode !== "free", copy: mode !== "free", paste: mode !== "free", full: mode === "exam", shuffle: false };
-  const view = { student: { id: "s1", submittedAt: null }, work: { status: "active", control: config, controlState: { paused: false, seq: 0, exits: 0, out: 0 } } };
+  const view = { student: { id: "s1", submittedAt: null, ...(attempt ? {homeworkAttempt:attempt} : {}) }, work: { status: "active", control: config, controlState: { paused: false, seq: 0, exits: 0, out: 0 } } };
   const draw = () => h.render(h.react.React, "join/test", view, true, () => { refreshed++; });
   draw();
   const dialog = () => made.find((e) => e.tag === "dialog");
@@ -260,7 +260,9 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen } = {
     sent, store, view, listeners, draw, timers: () => timers, document,
     offline: (v) => { offline = v; },
     get refreshed() { return refreshed; },
-    dialog, title: () => inside("h2").textContent, button: () => inside("button"),
+    dialog, title: () => inside("h2").textContent, info: () => inside("p").textContent, note: () => inside("small").textContent, button: () => inside("button"),
+    runTimers(delay = 0) { const due=timers.filter(t=>t.delay===delay);timers=timers.filter(t=>t.delay!==delay);due.forEach(t=>t.fn()); },
+    warningState: () => JSON.parse([...store.map].find(([k])=>k.startsWith("pulse-warnings-"))?.[1]||"null"),
     fire: (n, e) => listeners[n] && listeners[n](e),
     hide(v) { document.hidden = v; listeners.visibilitychange(); },
     done: () => h.unmount(),
@@ -268,10 +270,18 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen } = {
 }
 
 for (const bundle of ["app", "pupil"]) {
-  test(bundle + ": свободный режим не следит за учеником", () => {
+  test(bundle + ": свободный режим предупреждает локально без событий и запретов", () => {
     const c = controlled(bundle, { mode: "free" });
-    assert.equal(c.dialog(), undefined);
-    assert.deepEqual(Object.keys(c.listeners), []);
+    assert.equal(c.title(), "Антихитрец");
+    assert.match(c.info(), /Ошибаться разрешено, мухлевать — нет!/);
+    assert.equal(c.button().textContent, "Закрыть");c.button().onclick();
+    let blocked=0;
+    const e={target:{closest:()=>null},preventDefault(){blocked++},stopImmediatePropagation(){}};
+    c.fire("copy",e);c.runTimers();
+    assert.match(c.title(), /Опа! Что это/);assert.equal(c.warningState().count,1);
+    c.button().onclick();c.hide(true);c.hide(false);c.runTimers();
+    assert.equal(c.warningState().count,2);
+    assert.equal(blocked,0);assert.equal(c.sent.length,0);
     c.done();
   });
 
@@ -282,7 +292,7 @@ for (const bundle of ["app", "pupil"]) {
     assert.equal(c.dialog().open, false);
     c.hide(true); await L.tick();
     c.hide(false); await L.tick();
-    assert.equal(c.title(), "Внимание!");
+    c.runTimers();assert.match(c.title(), /Опа! Что это/);
     assert.deepEqual(c.sent.map((s) => s.body.controlEvent.kind), ["hidden", "back"]);
     assert.ok(c.sent.every((s) => s.url === "/api/join/test" && s.method === "PATCH"));
     assert.deepEqual(Object.keys(c.sent[0].body).sort(), ["controlEvent", "studentId"]);
@@ -290,8 +300,9 @@ for (const bundle of ["app", "pupil"]) {
     c.button().onclick();
     let blocked = 0;
     const event = { target: { closest: () => null }, preventDefault() { blocked++; }, stopImmediatePropagation() {} };
-    c.fire("copy", event); await L.tick();
-    c.fire("paste", event); await L.tick();
+    c.fire("copy", event); c.runTimers();await L.tick();c.button().onclick();
+    const answer={...event,target:{closest:selector=>selector.includes("textarea")?{}:null}};
+    c.fire("paste", answer); c.runTimers();await L.tick();
     assert.equal(blocked, 2);
     assert.deepEqual(c.sent.slice(2).map((s) => s.body.controlEvent.kind), ["copy", "paste"]);
     c.done();
@@ -326,8 +337,128 @@ for (const bundle of ["app", "pupil"]) {
     assert.equal(c.sent.length, 2);
     assert.ok(c.sent[0].body.controlEvent.id);
     assert.equal(c.sent[1].body.controlEvent.id, c.sent[0].body.controlEvent.id, "повтор с тем же номером события");
-    assert.equal(store.map.size, 0);
+    assert.equal(store.map.has("pulse-events-s1-0"), false);
     c.done();
+  });
+}
+
+// Exercise the actual observer in both shipped entry points.
+for (const bundle of ["app", "pupil"]) {
+  const target = (type) => ({ closest: selector => {
+    if (selector === "[data-pulse-task]") return type === "text" ? {} : null;
+    if (selector.includes("textarea")) return type === "answer" ? {} : null;
+    if (selector.includes(".stu-player")) return type === "audio" || type === "chat" ? {} : null;
+    return null;
+  }});
+  const gesture = (type = "text", extra = {}) => ({target:target(type),blocked:0,
+    preventDefault(){this.blocked++},stopImmediatePropagation(){},...extra});
+
+  test(bundle + ": paste/beforeinput and context-menu paste count once, keep native action in free mode", () => {
+    const c=controlled(bundle,{mode:"free"});c.button().onclick();
+    c.fire("contextmenu",gesture());
+    const paste=gesture("answer");c.fire("paste",paste);
+    c.fire("beforeinput",gesture("answer",{inputType:"insertFromPaste"}));c.runTimers();
+    assert.equal(c.warningState().count,1);assert.equal(paste.blocked,0);
+    assert.equal(c.warningState().last.paste>=0,true);assert.equal(c.sent.length,0);
+    assert.equal(c.button().textContent,"Закрыть");c.done();
+  });
+
+  test(bundle + ": watch blocks one paste/drop gesture and sends exactly one existing event", async () => {
+    const c=controlled(bundle,{mode:"watch"});c.button().onclick();
+    const paste=gesture("answer"),before=gesture("answer",{inputType:"insertFromPaste"});
+    c.fire("paste",paste);c.fire("beforeinput",before);c.runTimers();await L.tick();
+    assert.equal(paste.blocked,1);assert.equal(before.blocked,1);
+    assert.equal(c.warningState().count,1);assert.deepEqual(c.sent.map(x=>x.body.controlEvent.kind),["paste"]);
+    c.button().onclick();
+    c.fire("drop",gesture("answer",{dataTransfer:{types:["text/plain"]}}));
+    c.fire("beforeinput",gesture("answer",{inputType:"insertFromDrop"}));c.runTimers();await L.tick();
+    assert.equal(c.warningState().count,2);assert.deepEqual(c.sent.map(x=>x.body.controlEvent.kind),["paste","paste"]);
+    c.done();
+  });
+
+  test(bundle + ": escalation, phrase rotation and count survive reload; new homework attempt resets", () => {
+    const store=storage();let c=controlled(bundle,{mode:"free",store,attempt:1});c.button().onclick();
+    const headings=[/Опа! Что это/,/Опять\?/,/начинает подозревать/,/Миссия/,/Агент 007/,/Агент 007/];
+    let previous;
+    headings.forEach((heading,i)=>{
+      c.fire("copy",gesture());c.runTimers();
+      assert.match(c.title(),heading);assert.equal(c.warningState().count,i+1);
+      assert.notEqual(c.info(),previous);previous=c.info();c.button().onclick();
+    });c.done();
+    c=controlled(bundle,{mode:"free",store,attempt:1});assert.equal(c.dialog().open,false);
+    c.fire("copy",gesture());c.runTimers();assert.match(c.title(),/Агент 007/);
+    assert.equal(c.warningState().count,7);assert.notEqual(c.info(),previous);c.done();
+    c=controlled(bundle,{mode:"free",store,attempt:2});assert.equal(c.dialog().open,true);
+    c.button().onclick();c.fire("copy",gesture());c.runTimers();assert.match(c.title(),/Опа! Что это/);c.done();
+  });
+
+  test(bundle + ": own editing, chat, audio and answer context menu do not trigger warnings", () => {
+    const c=controlled(bundle,{mode:"watch"});c.button().onclick();
+    for(const type of ["answer","chat","audio"]) {
+      c.fire("copy",gesture(type));c.fire("cut",gesture(type));c.fire("contextmenu",gesture(type));
+    }
+    c.fire("paste",gesture("chat"));c.fire("paste",gesture("audio"));
+    for(const inputType of ["insertText","deleteContentBackward","insertCompositionText","historyUndo"])
+      c.fire("beforeinput",gesture("answer",{inputType}));
+    c.fire("dragstart",gesture("answer"));
+    c.fire("drop",gesture("answer",{dataTransfer:{types:["text/plain"]}}));c.fire("dragend",gesture("answer"));
+    c.runTimers();assert.equal(c.warningState().count,0);assert.equal(c.sent.length,0);assert.equal(c.dialog().open,false);c.done();
+  });
+
+  test(bundle + ": cut, text drop, context and print use distinct phrases; no new server event kinds", () => {
+    const c=controlled(bundle,{mode:"free"});c.button().onclick();
+    for(const kind of ["cut","drop","context","print"]) {
+      if(kind==="print"){c.fire("beforeprint");c.fire("beforeprint");c.fire("afterprint");c.fire("afterprint")}
+      else c.fire(kind==="context"?"contextmenu":kind,gesture(kind==="drop"?"answer":"text",{dataTransfer:{types:["text/plain"]}}));
+      c.runTimers();assert.ok(c.warningState().last[kind]>=0);c.button().onclick();
+    }
+    assert.equal(c.warningState().count,4);assert.equal(c.sent.length,0);c.done();
+  });
+
+  test(bundle + ": a server pause replaces a joke and cannot be dismissed", () => {
+    const c=controlled(bundle,{mode:"exam"});c.button().onclick();
+    c.fire("contextmenu",gesture());c.runTimers();assert.match(c.title(),/Опа! Что это/);
+    c.view.work={...c.view.work,controlState:{paused:true,seq:3,exits:3}};c.draw();
+    assert.equal(c.title(),"Тест на паузе");assert.equal(c.button().hidden,true);
+    c.button().onclick();assert.equal(c.title(),"Тест на паузе");
+    c.fire("copy",gesture());c.runTimers();assert.equal(c.warningState().count,1);c.done();
+  });
+
+  test(bundle + ": returning and printing reuse an already open warning without losing an action", () => {
+    const c=controlled(bundle,{mode:"free"});c.button().onclick();
+    c.fire("copy",gesture());c.runTimers();
+    c.hide(true);c.hide(false);c.runTimers();
+    assert.equal(c.warningState().count,2);assert.ok(c.warningState().last.away>=0);assert.match(c.title(),/Опять\?/);
+    c.fire("beforeprint");c.fire("afterprint");c.runTimers();
+    assert.equal(c.warningState().count,3);assert.ok(c.warningState().last.print>=0);assert.equal(c.sent.length,0);c.done();
+  });
+
+  test(bundle + ": exam departure hint uses server cycle, keeps jokes and yields to pause", async () => {
+    let cycle=0,seq=0;
+    const c=controlled(bundle,{mode:"exam",respond:body=>{
+      const hidden=body.controlEvent.kind==="hidden";
+      if(hidden)cycle++;
+      return {controlState:{paused:cycle>=3,seq:++seq,cycle,exits:cycle,out:hidden?1:0}};
+    }});
+    c.button().onclick();c.fire("copy",gesture());c.runTimers();await L.tick();
+    assert.equal(c.note(),"");c.button().onclick();
+    for(const n of [1,2]){
+      c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+      assert.equal(c.note(),"Предупреждение "+n+" из 3");
+      assert.ok(c.warningState().last.away>=0);
+      assert.equal(c.warningState().count,n+1,"local joke count differs from server cycle");
+      assert.match(c.title(),n===1?/Опять\?/:/начинает подозревать/);
+      c.button().onclick();
+    }
+    c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+    assert.equal(c.title(),"Тест на паузе");assert.equal(c.button().hidden,true);
+    assert.doesNotMatch(c.note(),/Предупреждение/);c.done();
+  });
+
+  for(const mode of ["free","watch"])test(bundle+": departure in "+mode+" has no exam counter",async()=>{
+    const c=controlled(bundle,{mode});c.button().onclick();
+    c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+    assert.ok(c.warningState().last.away>=0);assert.equal(c.note(),"");c.done();
   });
 }
 

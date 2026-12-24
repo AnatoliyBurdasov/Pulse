@@ -408,7 +408,7 @@ export function AnswerSheet({
   }
   return (
     <>
-      <section className={"surface pad" + (pinned ? " sheet pinned" : "")} ref={sheet}>
+      <section data-pulse-task="" className={"surface pad" + (pinned ? " sheet pinned" : "")} ref={sheet}>
         <div className="spread row">
           <b>
             Вопрос {i + 1} из {n}

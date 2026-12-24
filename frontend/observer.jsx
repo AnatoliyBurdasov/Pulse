@@ -1,15 +1,48 @@
-// Pupil side of the independent-work control (watch and exam modes).
+// Local warnings share the existing watch/exam observer and event protocol.
 import { isNgrok } from "./ui"
 
 export function usePulseControl(React,endpoint,view,valid,refresh){
  const {student:s,work:w}=view;
- const cfg=w.control, active=!!(valid&&cfg&&cfg.mode!=="free"&&w.status==="active"&&!s.submittedAt);
+ const cfg=w.control||{mode:"free"}, controlled=cfg.mode!=="free", active=!!(valid&&w.status==="active"&&!s.submittedAt);
  const channel=React.useRef(null),retry=React.useRef(refresh);
  retry.current=refresh;
  React.useEffect(()=>{
    if(!active)return;
    const key="pulse-events-"+s.id+"-"+(s.homeworkAttempt||0);
-   let state=w.controlState, closed=false, busy=false, away=!!state.out, blurTimer, retryTimer, syncTimer, full=false, ready=false, warning=false;
+   let state=w.controlState||{paused:false,seq:0}, closed=false, busy=false, away=!!state.out, blurTimer, retryTimer, syncTimer, full=false;
+   const warningKey="pulse-warnings-"+s.id+"-"+(s.homeworkAttempt||0)+"-"+(s.startedAt||"");
+   let saved={count:0,last:{},started:false};
+   try{const value=JSON.parse(sessionStorage.getItem(warningKey));if(value&&Number.isSafeInteger(value.count)&&value.count>=0)saved={...saved,...value}}catch{}
+   let ready=!!saved.started, warning=null, showTimer, focusBefore=null, selectionBefore=null;
+   const intro="Режим «Антихитрец» активирован! Переводчики, ИИ и помощь зала запрещены. Большой Глаз преподавателя следит за вами! Ошибаться разрешено, мухлевать — нет!";
+   const headings=[
+     "👀 Опа! Что это мы тут делаем? Большой Глаз всё заметил!",
+     "🤨 Опять? Кажется, кто-то проходит тест на хитрость, а не на английский.",
+     "👁️ Большой Глаз начинает подозревать, что у нас появился тайный отличник.",
+     "🚨 Миссия «Обхитрить преподавателя» провалена. Возвращаемся к английскому!",
+     "💀 Поздравляем! Вы разблокировали секретное достижение «Агент 007». Осталось только выучить английский."
+   ];
+   const phrases={
+     copy:["👁️ Копируем знания в голову, а не текст в ChatGPT!","👁️ Текст отправился в буфер, а знания — в голову? Большой Глаз проверит!","🧠 Копировать легко. А теперь попробуем запомнить!"],
+     cut:["✂️ Ножницы убрали! Мы здесь английский учим, а не аппликации делаем.","✂️ Это тест по английскому, а не кружок кройки и шитья!","👁️ Текст исчез, но Большой Глаз всё видел!"],
+     paste:["👀 Опа! А откуда у нас такой внезапный прилив знаний?","🧐 Ответ прибыл спецдоставкой? Попробуем своими словами!","👀 Буфер обмена сегодня отличник. А вы?"],
+     drop:["🧐 Хитрый манёвр! Но Большой Глаз не проведёшь.","🧐 Ответ заехал мышкой? Большой Глаз заметил пассажира!","👁️ Перетащить текст проще, чем выучить правило. Но правило полезнее!"],
+     context:["👁️ Правая кнопка мыши не откроет портал к правильным ответам!","👀 Секретного пункта „Получить пятёрку“ здесь нет!","👁️ Меню открыли. Осталось открыть свои знания!"],
+     print:["🖨️ Решили издать тест отдельным тиражом? Не сегодня!","🖨️ Типография подождёт — сначала решим задания!","👁️ Бумажную копию задумали? Большой Глаз уже читает тираж!"],
+     away:["👀 Куда собрались? ChatGPT соскучился? Возвращаемся к заданию!","👀 Прогулка по вкладкам окончена. Английский ждёт!","🧐 Секретная встреча в соседней вкладке? Возвращаемся к своим знаниям!"]
+   };
+   function remember(){try{sessionStorage.setItem(warningKey,JSON.stringify(saved))}catch{}}
+   function warn(kind){
+     const replaceContext=warning?.kind==="context"&&["copy","cut","paste"].includes(kind);
+     if(!ready||state.paused||(warning&&!replaceContext&&kind!=="away"&&kind!=="print"))return;
+     const options=phrases[kind].map((text,i)=>({text,i})).filter(x=>x.i!==saved.last[kind]);
+     const choice=options[Math.floor(Math.random()*options.length)];
+     if(!replaceContext)saved.count++;
+     saved.last[kind]=choice.i;remember();
+     warning={kind,head:headings[Math.min(saved.count,5)-1],text:choice.text};
+     // Finish native input and React's answer update before moving focus.
+     clearTimeout(showTimer);showTimer=setTimeout(paint,0);
+   }
    const listeners=[], exam=cfg.mode==="exam";
    const on=(obj,name,fn)=>{obj.addEventListener(name,fn,true);listeners.push(()=>obj.removeEventListener(name,fn,true))};
    const dlg=document.createElement("dialog"),title=document.createElement("h2"),info=document.createElement("p"),btn=document.createElement("button"),note=document.createElement("small");
@@ -20,10 +53,14 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
    function toast(msg){signal.hidden=false;signal.textContent=msg;clearTimeout(hide);hide=setTimeout(()=>signal.hidden=true,3800)}
    function modal(head,msg,action,hint=""){
      title.textContent=head;info.textContent=msg;note.textContent=hint;btn.hidden=!action;btn.textContent=action||"";
-     if(!dlg.open)dlg.showModal();
+     if(!dlg.open){
+       focusBefore=document.activeElement;
+       selectionBefore=typeof focusBefore?.selectionStart==="number"?[focusBefore.selectionStart,focusBefore.selectionEnd]:null;
+       dlg.showModal();
+     }
    }
    on(dlg,"cancel",e=>e.preventDefault());
-   const supports=cfg.full&&document.fullscreenEnabled&&typeof document.documentElement.requestFullscreen==="function";
+   const supports=controlled&&cfg.full&&document.fullscreenEnabled&&typeof document.documentElement.requestFullscreen==="function";
    function screen(){
      if(supports&&!document.fullscreenElement){
        try{document.documentElement.requestFullscreen().catch(()=>toast("Полный экран недоступен. Продолжайте в обычном режиме."))}catch{toast("Полный экран недоступен.")}
@@ -33,20 +70,26 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
      if(state.paused){
        modal("Тест на паузе","Страница была скрыта три раза. Попросите преподавателя разрешить продолжение.",null,"Ответы остаются в тесте. Окно закроется автоматически.");
      }else if(!ready){
-       modal(exam?"Экзаменационный режим":"Контролируемый режим",
-         [cfg.tabs?"Преподаватель увидит уходы со страницы и потерю фокуса.":"",exam&&cfg.tabs?"После трёх уходов тест приостановится.":"",
+       modal(controlled?(exam?"Экзаменационный режим":"Контролируемый режим"):"Антихитрец",
+         [intro,cfg.tabs?"Преподаватель увидит уходы со страницы и потерю фокуса.":"",exam&&cfg.tabs?"После трёх уходов тест приостановится.":"",
           cfg.copy?"Копирование заданий отключено.":"",cfg.paste?"Вставка ответов отключена.":"",supports?"Будет запрошен полный экран. Выход фиксируется.":"",cfg.shuffle?"Порядок заданий индивидуальный.":""].filter(Boolean).join(" "),
-          "Начать тест","Баллы за эти события не снижаются.");
+          controlled?"Закрыть и начать":"Закрыть","Баллы за эти события не снижаются.");
      }else if(warning){
-       modal("Внимание!","Вы покинули страницу теста. Преподаватель увидит это событие.","Продолжить тестирование",exam?"Предупреждение "+Math.min(3,state.cycle||1)+" из 3":"Выходов со страницы · "+(state.exits||1));
+       modal(warning.head,warning.text,"Закрыть",exam&&warning.kind==="away"?"Предупреждение "+Math.min(3,state.cycle||1)+" из 3":"");
      }else if(dlg.open)dlg.close();
    }
-   btn.onclick=()=>{if(!state.paused){ready=true;warning=false;paint();screen()}};
+   btn.onclick=()=>{if(!state.paused){
+     const starting=!ready;
+     ready=true;saved.started=true;remember();warning=null;paint();
+     if(focusBefore?.isConnected){focusBefore.focus({preventScroll:true});if(selectionBefore)focusBefore.setSelectionRange?.(...selectionBefore)}
+     if(starting)screen();
+   }};
    function receive(next){
      if(!next||closed||next.seq<state.seq)return;
      const resumed=state.paused&&!next.paused;
      state=next;
-     if(resumed){warning=false;ready=true;toast("Преподаватель разрешил продолжить");retry.current()}
+     if(state.paused)warning=null;
+     if(resumed){warning=null;ready=true;toast("Преподаватель разрешил продолжить");retry.current()}
      paint();
      if(state.paused&&!syncTimer){
        syncTimer=setTimeout(()=>{syncTimer=null;if(state.paused&&!closed)send("sync")},5000);
@@ -57,7 +100,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
    try{queue=JSON.parse(sessionStorage.getItem(key)||"[]").filter(e=>e&&e.id&&e.kind).slice(-60)}catch{}
    function persist(){try{if(queue.length)sessionStorage.setItem(key,JSON.stringify(queue));else sessionStorage.removeItem(key)}catch{}}
    async function flush(){
-     if(closed||busy||!queue.length)return;
+     if(!controlled||closed||busy||!queue.length)return;
      busy=true;
      try{
        while(!closed&&queue.length){
@@ -75,49 +118,66 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
      finally{busy=false}
    }
    function send(kind){
-     if(closed||queue.length>=60||(kind==="sync"&&queue.some(x=>x.kind==="sync")))return;
+     if(!controlled||closed||queue.length>=60||(kind==="sync"&&queue.some(x=>x.kind==="sync")))return;
      queue.push({kind,id:Date.now().toString(36)+Math.random().toString(36).slice(2)});persist();flush();
    }
    on(window,"online",flush);
-   if(cfg.tabs){
+   {
      const visibility=()=>{
        clearTimeout(blurTimer);
        if(document.hidden){
-         if(!away&&ready&&!state.paused){away=true;send("hidden")}
+         if(!away&&ready&&!state.paused){away=true;if(controlled&&cfg.tabs)send("hidden")}
        }else if(away){
-         away=false;warning=ready&&!state.paused;paint();send("back")
+         away=false;warn("away");if(controlled&&cfg.tabs)send("back")
        }
      };
      on(document,"visibilitychange",visibility);
      on(window,"focus",()=>{clearTimeout(blurTimer);visibility()});
-     on(window,"blur",()=>{clearTimeout(blurTimer);if(ready&&!dlg.open&&!away)blurTimer=setTimeout(()=>{if(!document.hidden&&!document.hasFocus()&&!away&&!dlg.open)send("blur")},900)});
+     on(window,"blur",()=>{clearTimeout(blurTimer);if(controlled&&cfg.tabs&&ready&&!dlg.open&&!away)blurTimer=setTimeout(()=>{if(!document.hidden&&!document.hasFocus()&&!away&&!dlg.open)send("blur")},900)});
      on(window,"pageshow",visibility);
      if(queue.some(e=>e.kind==="hidden"))away=true;
      visibility();
    }
-   function block(kind,e){
-     if(!ready||dlg.open||state.paused)return;
-     const target=e.target;
-     if(!document.querySelector(".stu-main")?.contains(target)&&!document.querySelector(".stu-main")?.contains(window.getSelection()?.anchorNode))return;
-     if(kind==="copy"&&target.closest?.("textarea,input,[contenteditable=true]"))return;
-     e.preventDefault();e.stopImmediatePropagation();
-     toast(kind==="copy"?"Копирование задания запрещено. Преподаватель увидит попытку.":"Введите ответ самостоятельно. Попытка вставки зафиксирована.");
-     send(kind);
+   const editable=target=>target?.closest?.("textarea,input,[contenteditable=true]");
+   function inTask(target){
+     return !!document.querySelector(".stu-main")?.contains(target)&&!target?.closest?.(".stu-player,.stu-audio,audio,.chat,dialog");
    }
-   if(cfg.copy)on(document,"copy",e=>block("copy",e));
-   if(cfg.paste){
-     on(document,"paste",e=>block("paste",e));
-     on(document,"beforeinput",e=>{if(e.inputType==="insertFromPaste"||e.inputType==="insertFromDrop")block("paste",e)});
-     on(document,"drop",e=>{if(e.dataTransfer?.types.includes("text/plain")&&e.target.closest?.("textarea,input,[contenteditable=true]"))block("paste",e)});
+   let ownDrag=false;
+   function act(kind,e){
+     if(!ready||(dlg.open&&warning?.kind!=="context")||state.paused)return;
+     const target=e.target, own=editable(target);
+     if(kind==="copy"||kind==="cut"){
+       if(own||(!inTask(target)&&!inTask(window.getSelection()?.anchorNode?.parentElement)))return;
+     }else if(!inTask(target))return;
+     if((kind==="paste"||kind==="drop")&&!own)return;
+     if(kind==="drop"&&ownDrag)return;
+     if(kind==="context"&&(own||!target.closest?.("[data-pulse-task]")))return;
+     // Native paste + beforeinput (or drop + beforeinput) is one gesture.
+     const blocked=controlled&&((kind==="copy"&&cfg.copy)||((kind==="paste"||kind==="drop")&&cfg.paste));
+     if(blocked){e.preventDefault();e.stopImmediatePropagation()}
+     if(warning&&!(warning.kind==="context"&&["copy","cut","paste"].includes(kind)))return;
+     if(blocked)send(kind==="drop"?"paste":kind);
+     warn(kind);
    }
+   for(const [event,kind] of [["copy","copy"],["cut","cut"],["paste","paste"],["contextmenu","context"]])on(document,event,e=>act(kind,e));
+   on(document,"beforeinput",e=>{
+     if(e.inputType==="insertFromPaste"||e.inputType==="insertFromDrop")act(e.inputType==="insertFromDrop"?"drop":"paste",e);
+   });
+   on(document,"drop",e=>{if(e.dataTransfer?.types.includes("text/plain"))act("drop",e)});
+   on(document,"dragstart",e=>{ownDrag=!!editable(e.target)});
+   on(document,"dragend",()=>{ownDrag=false});
+   // Browser-menu print and keyboard print share the same lifecycle.
+   let printing=false;
+   on(window,"beforeprint",()=>{printing=true});
+   on(window,"afterprint",()=>{if(printing){printing=false;warn("print")}});
    if(supports)on(document,"fullscreenchange",()=>{
      if(full&&!document.fullscreenElement&&ready&&!state.paused){
        send("full");toast("Выход из полного экрана отмечен. Можно продолжать тест.");
      }
      full=!!document.fullscreenElement;
    });
-   receive(state);flush();
-   return ()=>{closed=true;channel.current=null;listeners.forEach(f=>f());[hide,blurTimer,retryTimer,syncTimer].forEach(clearTimeout);dlg.remove();signal.remove();if(full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
- },[active,s.id,s.homeworkAttempt,endpoint]);
- React.useEffect(()=>{if(active)channel.current?.(w.controlState)},[active,w.controlState]);
+   if(controlled){receive(state);flush()}else paint();
+   return ()=>{closed=true;channel.current=null;listeners.forEach(f=>f());[hide,blurTimer,retryTimer,syncTimer,showTimer].forEach(clearTimeout);dlg.remove();signal.remove();if(full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ },[active,s.id,s.homeworkAttempt,s.startedAt,cfg.mode,endpoint]);
+ React.useEffect(()=>{if(active&&controlled)channel.current?.(w.controlState)},[active,w.controlState]);
 }
