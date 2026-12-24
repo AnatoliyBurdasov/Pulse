@@ -614,6 +614,49 @@ def work_by_id(db, wid):
     return work
 
 
+
+def teacher_participation(db):
+    """Read-only card summaries. Attached only to the authenticated teacher work list."""
+    result = {}
+    people = {}
+    def stamp(value):
+        if not isinstance(value, str):
+            return None
+        try:
+            parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return parsed.timestamp() if parsed.tzinfo else None
+        except (ValueError, OverflowError, OSError):
+            return None
+    rows = db.execute("""SELECT s.work,s.id,s.state,COALESCE(p.profile_id,k.profile_id) AS profile
+        FROM students s LEFT JOIN profile_attempts p ON p.attempt_id=s.id
+        LEFT JOIN knowledge_links k ON k.attempt_id=s.id ORDER BY s.rowid""").fetchall()
+    archives = collections.defaultdict(list)
+    for row in db.execute("SELECT student_id,state FROM homework_attempts ORDER BY attempt_no"):
+        archives[row[0]].append(json.loads(row[1]))
+    for row in rows:
+        wid, sid = row["work"], row["id"]
+        summary = result.setdefault(wid, {"dates": [], "participants": []})
+        by_person = people.setdefault(wid, {})
+        identity = ("profile", row["profile"]) if row["profile"] else ("student", sid)
+        # Current state follows archives so it wins ties, including a reopened attempt.
+        for attempt in [*archives[sid], json.loads(row["state"])]:
+            started = attempt.get("startedAt")
+            moment = stamp(started)
+            if moment is not None:
+                summary["dates"].append(started)
+            previous = by_person.get(identity)
+            if previous is None or (moment if moment is not None else float("-inf")) >= previous[0]:
+                by_person[identity] = (moment if moment is not None else float("-inf"), {
+                    "id": sid, "name": attempt.get("name") or "Без имени",
+                    "startedAt": started if moment is not None else None,
+                    "submitted": bool(attempt.get("submittedAt")),
+                })
+    for wid, summary in result.items():
+        summary["dates"] = list(dict.fromkeys(summary["dates"]))
+        summary["participants"] = [value[1] for value in people[wid].values()]
+    return result
+
+
 def remediation_request(db, work, data, create):
     """Teacher-only preview / creation. Recompute within the transaction before saving."""
     allowed = {"studentId", "count", "topics", "mode"} | ({"nonce", "token"} if create else set())
@@ -1614,10 +1657,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == ["works"]:
             if method == "GET":
                 ids = db.execute("SELECT id FROM works ORDER BY created DESC, rowid DESC")
+                participation = teacher_participation(db)
                 # A deadline set for any pupil marks the work as homework in the teacher's list.
                 assigned = {row[0] for row in db.execute("SELECT DISTINCT work_id FROM homework_rules")}
                 return {"works": [
-                    {**work_by_id(db, row[0]), **({"hasHomework": True} if row[0] in assigned else {})}
+                    {**work_by_id(db, row[0]), "participation": participation.get(row[0], {"dates": [], "participants": []}),
+                     **({"hasHomework": True} if row[0] in assigned else {})}
                     for row in ids
                 ]}
             if method == "POST":
