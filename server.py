@@ -27,6 +27,7 @@ import avatars
 import journal
 import homework
 import audio
+import audio_scripts
 import progress_reports
 import re
 import secrets
@@ -59,7 +60,7 @@ GENERATING = threading.BoundedSemaphore(2)
 RATE_LOCK = threading.Lock()
 ATTEMPTS = {}
 import monitor
-WORK_KEYS = {"control", "title", "group", "subject", "color", "questions", "showResults", "status", "kind"}
+WORK_KEYS = {"control", "title", "group", "subject", "color", "questions", "showResults", "status", "kind", "audioScripts"}
 COLORS = {"blue", "green", "orange", "purple", "pink", "teal"}
 
 
@@ -270,6 +271,19 @@ def work_kind(value):
     return {"kind": kind} if kind else {}
 
 
+def script_fields(value, imported=False):
+    result = {}
+    if "audioScripts" in value:
+        try:
+            result["audioScripts"] = audio_scripts.validate(value["audioScripts"], imported=imported)
+        except audio_scripts.ScriptError as exc:
+            raise Problem(str(exc)) from None
+    if "audioScriptsOpen" in value:
+        require(type(value["audioScriptsOpen"]) is bool, "Неверная настройка доступа к скриптам.")
+        result["audioScriptsOpen"] = value["audioScriptsOpen"]
+    return result
+
+
 def work_spec(value):
     if "control" in value:monitor.settings(value["control"])
     status = value.get("status", "draft")
@@ -298,6 +312,7 @@ def work_spec(value):
         **({"control":monitor.settings(value["control"])} if "control" in value else {}),
         questions=questions,
         **work_kind(value),
+        **script_fields(value),
     )
 
 
@@ -325,7 +340,7 @@ def import_test(raw, reviewed=False):
     require(isinstance(data, dict), "В корне JSON должен быть объект.")
     require(data.get("format") == "pulse-test" and type(data.get("version")) is int
             and data["version"] == 1, "Нужен формат pulse-test, version: 1.")
-    extra = set(data) - {"format", "version", "title", "subject", "group", "color", "showResults", "questions"}
+    extra = set(data) - {"format", "version", "title", "subject", "group", "color", "showResults", "questions", "audioScripts"}
     require(not extra, "Неизвестные поля теста: " + ", ".join(sorted(extra))[:300])
     questions = data.get("questions")
     require(isinstance(questions, list) and 1 <= len(questions) <= 100, "В тесте должно быть от 1 до 100 вопросов.")
@@ -374,6 +389,7 @@ def import_test(raw, reviewed=False):
         "group": data.get("group", ""), "color": data.get("color", "pink"),
         "showResults": data.get("showResults", False), "questions": clean,
         "status": "draft",
+        **script_fields(data, imported=True),
     })
     return spec, warnings
 
@@ -586,6 +602,9 @@ def reset_password(db):
 def create_work(db, spec, *, demo=False, created=None, wid=None):
     wid = wid or new_id()
     created = created or now()
+    spec = {**spec}
+    if spec.get("audioScripts") or "audioScriptsOpen" in spec:
+        spec["audioScriptsOpen"] = False  # Every new work, including a copy, starts private.
     db.execute(
         "INSERT INTO works VALUES (?,?,?,?,?,?)",
         (wid, secrets.token_urlsafe(10), created, created, demo, encode(spec)),
@@ -1103,6 +1122,8 @@ def student_view(work, student, db=None):
                 details["status"] = "closed"
         revealed = details["showResults"] and student["submittedAt"]
         if revealed:
+            if work.get("audioScriptsOpen") and work.get("audioScripts"):
+                details["audioScripts"] = work["audioScripts"]
             if work.get("practiceEnabled") is False:
                 details["practiceEnabled"]=False
             details["questions"] = [
@@ -1650,10 +1671,10 @@ class Handler(BaseHTTPRequestHandler):
             preview = path[-1] == "import-preview"
             spec, warnings = import_test(data.get("text"), False if preview else data.get("reviewed", False))
             if preview:
-                return {"work": spec, "warnings": warnings}
+                return {"work": spec, "warnings": warnings, "scriptsAdded": len(spec.get("audioScripts", []))}
             # Import creates only a new draft; no existing work is updated.
             wid = create_work(db, spec)
-            return {"id": wid, "warnings": warnings}
+            return {"id": wid, "warnings": warnings, "scriptsAdded": len(spec.get("audioScripts", []))}
         if path == ["works"]:
             if method == "GET":
                 ids = db.execute("SELECT id FROM works ORDER BY created DESC, rowid DESC")
@@ -1671,6 +1692,28 @@ class Handler(BaseHTTPRequestHandler):
         if path[0] == "works" and len(path) >= 2:
             wid = path[1]
             work = work_by_id(db, wid)
+            if len(path) == 3 and path[2] == "audio-scripts":
+                require(not work.get("demo"), "Выберите свою работу.", 404)
+                if method == "GET":
+                    return {"audioScripts": work.get("audioScripts", []), "open": bool(work.get("audioScriptsOpen"))}
+                require(method in ("PATCH", "DELETE"), "Метод не поддерживается.", 405)
+                stored = json.loads(db.execute("SELECT spec FROM works WHERE id=?", (wid,)).fetchone()[0])
+                if method == "PATCH" and set(data) == {"open"}:
+                    require(type(data["open"]) is bool, "Неверная настройка доступа.")
+                    require(not data["open"] or stored.get("audioScripts"), "Сначала добавьте скрипт.")
+                    stored["audioScriptsOpen"] = data["open"]
+                else:
+                    require(set(data) == ({"number"} if method == "DELETE" else {"number", "text"}), "Нужны номер записи и текст.")
+                    number = data.get("number")
+                    require(type(number) is int and 0 <= number <= audio_scripts.MAX_NUMBER, "Неверный номер записи.")
+                    scripts = [entry for entry in stored.get("audioScripts", []) if entry["number"] != number]
+                    if method == "PATCH":
+                        scripts.append({"number": number, "text": data["text"]})
+                    stored["audioScripts"] = script_fields({"audioScripts": scripts})["audioScripts"]
+                    if not scripts:
+                        stored["audioScriptsOpen"] = False
+                db.execute("UPDATE works SET spec=?,updated=? WHERE id=?", (encode(stored),now(),wid))
+                return {"audioScripts": stored.get("audioScripts", []), "open": bool(stored.get("audioScriptsOpen"))}
             if len(path)==3 and path[2]=="resume" and method=="POST":
                 return monitor.resume(db,work,data)
             if len(path)==3 and path[2]=="finish" and method in ("GET","POST"):
@@ -2081,7 +2124,7 @@ class Handler(BaseHTTPRequestHandler):
                     if method == "GET" and number is not None:
                         return audio.load(DATA, path[1], number)
                     if method == "POST" and number is None:
-                        return audio.save(DATA, path[1], data.get("data"))
+                        return audio.save(DATA, path[1], data.get("data"), data.get("number"))
                     if method == "DELETE":
                         audio.remove(DATA, path[1], number)
                         return {"ok": True}

@@ -19,14 +19,22 @@
   // One test out of several. counts[i] is how many recordings part i has; the instructions say which to play.
   function combine(docs, counts, title) {
     let next = 1;
+    const scripts = [];
+    const hasAudio = counts.some(n => n > 0);
     const questions = docs.flatMap((doc, i) => {
-      const n = counts[i];
+      const entries = doc.audioScripts || [];
+      const required = Math.max(0, ...entries.map(s => s.number));
+      if (hasAudio && required > counts[i]) throw Error("Для объединения добавьте все записи, указанные в скриптах, или импортируйте JSON без аудио и загрузите записи позже.");
+      const n = Math.max(counts[i], required), offset = next - 1;
+      scripts.push(...entries.map(s => ({ number: s.number + offset, text: s.text })));
       const label = !n ? "" : n === 1 ? "Recording " + next + "." : "Recordings " + next + "\u2013" + (next + n - 1) + ".";
       next += n;
       return doc.questions.map((q) => (label ? { ...q, instruction: (label + " " + (q.instruction || "")).trim() } : q));
     });
-    return { ...docs[0], title, showResults: docs.every((d) => d.showResults !== false), questions };
+    return { ...docs[0], title, showResults: docs.every((d) => d.showResults !== false), questions,
+      ...(scripts.length ? { audioScripts: scripts } : {}) };
   }
+
   if (typeof module !== "undefined") module.exports = { pair, combine };
   if (typeof document === "undefined") return;
 
@@ -68,6 +76,9 @@
     const questions = ready().reduce((n, t) => n + t.work.questions.length, 0);
     if (questions > 100) return "Вопросов " + questions + ", а в одном тесте может быть не больше 100.";
     if (playlist().length > 20) return "Записей " + playlist().length + ", а в одном тесте может быть не больше 20.";
+    const counts = tests.map((t,i) => attached(i).length);
+    if (counts.some(n => n > 0) && tests.some((t,i) => (t.work?.audioScripts || []).some(s => s.number > counts[i])))
+      return "Для объединения добавьте все записи из скриптов или импортируйте JSON без аудио.";
     const big = playlist().find((s) => s.file.size > 10 * 1024 * 1024);
     if (big) return "Запись " + big.file.name + " больше 10 МБ.";
     if (!$("batch-name").value.trim()) return "Введите название общего теста.";
@@ -206,9 +217,9 @@
           if (sound.file.size > 10 * 1024 * 1024) throw Error("больше 10 МБ");
           await api("audio/" + test.id, { data: await base64(sound.file) });
           added++;
-        } catch (e) { bad.push(sound.file.name + " (" + e.message + ")"); }
+        } catch (e) { bad.push(sound.file.name + " (" + e.message + ") и следующие записи"); break; }
       }
-      test.status = "Черновик создан. Записей добавлено: " + added + "." +
+      test.status = "Черновик создан. Скриптов добавлено: " + (test.work.audioScripts?.length || 0) + ". Записей добавлено: " + added + "." +
         (bad.length ? " Не загружены: " + bad.join("; ") + ". Добавьте их во вкладке «Аудирование»." : "");
       test.failed = !!bad.length;
       problems += bad.length;
@@ -247,7 +258,7 @@
       link.href = "/edit/" + encodeURIComponent(id);
       link.target = "_blank";
       $("batch-note").replaceChildren("Готово. Создан общий черновик, вопросов: " + doc.questions.length +
-        ", записей: " + added + "." + failure + " ", link);
+        ", скриптов добавлено: " + (doc.audioScripts?.length || 0) + ", записей: " + added + "." + failure + " ", link);
     } catch (e) {
       done = false; // nothing was created, it is safe to try again
       $("batch-note").textContent = "Общий тест не создан: " + e.message;

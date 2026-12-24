@@ -21,3 +21,14 @@ test("several tests become one, and instructions name the right recording", () =
     ["Recording 1. Listen.", "Recording 1.", "Recordings 2\u20133. Listen.", "Read.", "Recording 4. Listen."]);
   assert.deepStrictEqual(one.questions.map((q) => q.prompt), ["a", "a", "b", "c", "d"]);
 });
+
+test('merged scripts retain exact text and follow recording offsets',()=>{
+ const a={format:'pulse-test',version:1,title:'A',questions:[{prompt:'A'}],audioScripts:[{number:1,text:'  A: hello.\r\nB: Hi!\n'}]};
+ const b={...a,title:'B',audioScripts:[{number:2,text:'C: [неразборчиво]'}]};
+ const merged=combine([a,b],[1,2],'Combined');
+ assert.deepStrictEqual(merged.audioScripts,[a.audioScripts[0],{number:3,text:b.audioScripts[0].text}]);
+ assert.strictEqual(a.audioScripts[0].number,1);assert.strictEqual(b.audioScripts[0].number,2);
+ const pending=combine([a,b],[0,0],'Pending');
+ assert.deepStrictEqual(pending.audioScripts,merged.audioScripts);
+ assert.throws(()=>combine([a,b],[1,0],'Partial'),/добавьте все записи/);
+});

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "esbuild index.jsx --bundle --minify --target=es2020 --legal-comments=eof --outfile=../public/app.js && esbuild pupil.jsx --bundle --minify --target=es2020 --legal-comments=eof --outfile=../public/pupil.js"
+    "build": "esbuild index.jsx --bundle --minify --target=es2020 --legal-comments=eof --outfile=../public/app.js && esbuild pupil.jsx --bundle --minify --target=es2020 --legal-comments=eof --outfile=../public/pupil.js && esbuild audio.jsx --bundle --minify --target=es2020 --legal-comments=eof --outfile=../public/audio.js"
   },
   "keywords": [],
   "author": "",

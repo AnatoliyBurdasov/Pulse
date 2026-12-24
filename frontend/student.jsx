@@ -697,8 +697,10 @@ function Recordings({ endpoint, numbers, instruction }) {
   const [chosen, setChosen] = useState(0)
   const box = useRef(null)
   useEffect(() => {
-    if (wanted >= 1 && wanted <= numbers.length) setChosen(wanted - 1)
-  }, [wanted, instruction, numbers.length])
+    const track = numbers.indexOf(wanted)
+    if (track >= 0) setChosen(track)
+    else if (wanted >= 1 && wanted <= numbers.length) setChosen(wanted - 1)
+  }, [wanted, instruction, numbers.join(",")])
   const current = Math.min(chosen, numbers.length - 1)
   const pauseOthers = (keep) => box.current?.querySelectorAll("audio").forEach((a) => a !== keep && a.pause())
   useEffect(() => pauseOthers(box.current?.querySelector("[data-current] audio")), [current])
@@ -709,7 +711,7 @@ function Recordings({ endpoint, numbers, instruction }) {
           <span className="muted">Запись</span>
           {numbers.map((number, i) => (
             <button key={number} type="button" aria-pressed={i === current} onClick={() => setChosen(i)}>
-              {i + 1}
+              {number === 0 ? "Старая" : number}
             </button>
           ))}
         </div>
@@ -719,7 +721,7 @@ function Recordings({ endpoint, numbers, instruction }) {
           <Listening
             endpoint={endpoint}
             number={number}
-            title={numbers.length > 1 ? "Запись " + (i + 1) : "Аудирование"}
+            title={number === 0 ? "Старая запись" : "Запись " + number}
           />
         </div>
       ))}
@@ -882,6 +884,13 @@ function Attempt({ endpoint, initial, onExit }) {
                 которые получил учитель.
               </p>
             )}
+            {work.audioScripts?.length > 0 && <section className="surface pad stack student-scripts">
+              <h3>Скрипты аудирования</h3>
+              {work.audioScripts.map(script => <details key={script.number}>
+                <summary>{script.number === 0 ? "Старая запись" : "Запись " + script.number}</summary>
+                <pre className="student-script-text">{script.text}</pre>
+              </details>)}
+            </section>}
             <Review work={work} student={student} submitted={!!student.submittedAt} />
           </>
         )}

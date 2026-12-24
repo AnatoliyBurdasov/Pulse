@@ -370,3 +370,4 @@
 .stu-tracks button { min-width: 40px; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; }
 .stu-tracks button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .stu-main .sheet.pinned { scroll-margin-top: 157px; }
+.student-scripts{margin:16px 0}.student-scripts summary{cursor:pointer;font-weight:600;color:var(--blue);padding:8px 0}.student-script-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fd;padding:14px;border-radius:10px;line-height:1.75;max-height:60vh;overflow:auto}

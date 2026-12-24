@@ -70,7 +70,7 @@ function render(data) {
   const w = data.work;
   $("test-title").textContent = w.title;
   $("meta").textContent = [w.subject, w.group, w.showResults ? "Результаты видны после сдачи" : "Ключи скрыты от учеников"].filter(Boolean).join(" · ");
-  $("count").textContent = w.questions.length + " вопросов · " + w.questions.reduce((n,q)=>n+q.points,0) + " баллов";
+  $("count").textContent = w.questions.length + " вопросов · " + w.questions.reduce((n,q)=>n+q.points,0) + " баллов · скриптов: " + (w.audioScripts?.length || 0);
   const list = $("question-list");
   list.replaceChildren();
   w.questions.forEach((q,i) => {
