@@ -10,15 +10,20 @@ import ctypes
 from dataclasses import dataclass, field
 import datetime as dt
 import fcntl
+import inspect
 import json
 import os
 from pathlib import Path
 import shutil
+import shlex
+import socket
+import stat
 import signal
 import sqlite3
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -127,26 +132,60 @@ def mac_arguments(data):
     return executable, args, environment
 
 
-def process_info(pid):
-    if sys.platform == "darwin":
-        listing = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "lstart="], capture_output=True, timeout=5)
-        if not listing.stdout.strip():
-            return None
+class ProcessInspectionError(UpdateError):
+    """A live process could not be inspected; never mistake this for its exit."""
+
+
+def mac_process_state(pid):
+    result = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "stat=", "-o", "lstart="],
+                            capture_output=True, timeout=5)
+    if result.returncode == 1 and not result.stdout.strip():
+        return None
+    fields = os.fsdecode(result.stdout).strip().split(None, 1)
+    if result.returncode or len(fields) != 2:
+        raise ProcessInspectionError("Не удалось проверить состояние процесса через ps.")
+    if fields[0].startswith("Z"):
+        return None
+    return fields[0], fields[1]
+
+
+def mac_process_info(pid):
+    initial = mac_process_state(pid)
+    if initial is None:
+        return None
+    try:
         mib = (ctypes.c_int * 3)(1, 49, pid)  # CTL_KERN, KERN_PROCARGS2
         libc = ctypes.CDLL(None, use_errno=True)
         size = ctypes.c_size_t()
         if libc.sysctl(mib, 3, None, ctypes.byref(size), None, 0) != 0:
-            raise UpdateError("macOS не разрешила прочитать параметры процесса. Pulse не будет остановлен.")
+            raise ProcessInspectionError("macOS не разрешила прочитать параметры процесса.")
         buf = ctypes.create_string_buffer(size.value)
         if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, 0) != 0:
-            raise UpdateError("Процесс изменился во время проверки. Повторите обновление.")
+            raise ProcessInspectionError("Процесс изменился во время чтения параметров.")
         executable, args, environment = mac_arguments(buf.raw[:size.value])
         cwd = subprocess.run(["/usr/sbin/lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"],
                              capture_output=True, timeout=5)
         paths = [os.fsdecode(line[1:]) for line in cwd.stdout.splitlines() if line.startswith(b"n")]
-        if len(paths) != 1:
-            raise UpdateError("Не удалось проверить рабочую папку процесса. Pulse не будет остановлен.")
-        return Process(pid, executable, args, Path(paths[0]).resolve(), os.fsdecode(listing.stdout).strip(), environment)
+        if cwd.returncode or len(paths) != 1:
+            raise ProcessInspectionError("Не удалось проверить рабочую папку процесса.")
+        final = mac_process_state(pid)
+        if final is None:
+            return None
+        if final[1] != initial[1]:
+            raise ProcessInspectionError("PID уже принадлежит другому процессу.")
+        return Process(pid, executable, args, Path(paths[0]).resolve(), initial[1], environment)
+    except (UpdateError, OSError, ValueError, subprocess.SubprocessError) as error:
+        # sysctl/lsof lose access while a process exits, before ps forgets its PID.
+        # Recheck ps, including stat Z, instead of turning a normal exit into an error.
+        if mac_process_state(pid) is None:
+            return None
+        raise ProcessInspectionError("Процесс ещё существует, но macOS пока не даёт его прочитать. "
+                                     "Если он не завершается, проверьте доступ Terminal.") from error
+
+
+def process_info(pid):
+    if sys.platform == "darwin":
+        return mac_process_info(pid)
     if sys.platform.startswith("linux"):
         folder = Path("/proc") / str(pid)
         try:
@@ -219,14 +258,39 @@ def same_process(proc):
 def stop_pulse(proc):
     if not same_process(proc):
         raise UpdateError("Процесс Pulse изменился. Он не будет остановлен; повторите обновление.")
-    os.kill(proc.pid, signal.SIGTERM)  # exact checked PID; let server.py close its own tunnel
-    deadline = time.monotonic() + 20
-    while time.monotonic() < deadline:
-        if not same_process(proc):
-            return
+    try:
+        os.kill(proc.pid, signal.SIGTERM)  # exact checked PID; let server.py close its own tunnel
+    except ProcessLookupError:
+        return  # it exited between the identity check and kill
+    if not wait_for_exit(proc, timeout=20):
+        raise UpdateError("Pulse не завершился за 20 секунд. Принудительная остановка не применяется. "
+                          "Закройте Pulse вручную и повторите обновление; Git пока не обновлялся.")
+
+
+def process_birth(pid):
+    """Minimal liveness/birth check: no argv, environment or lsof needed."""
+    if sys.platform == "darwin":
+        state = mac_process_state(pid)
+        return state[1] if state is not None else None
+    try:
+        fields = (Path('/proc') / str(pid) / 'stat').read_text().rsplit(')', 1)[1].split()
+        return None if fields[0] == 'Z' else fields[19]
+    except FileNotFoundError:
+        return None
+
+
+def wait_for_exit(proc, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            if process_birth(proc.pid) != proc.started:
+                return True
+        except (UpdateError, OSError, subprocess.SubprocessError):
+            # Do not restart over a possibly live original; ps may recover next poll.
+            pass
+        if time.monotonic() >= deadline:
+            return False
         time.sleep(.2)
-    raise UpdateError("Pulse не завершился за 20 секунд. Принудительная остановка не применяется. "
-                      "Закройте Pulse вручную и повторите обновление; Git пока не обновлялся.")
 
 
 def sqlite_copy(source, target):
@@ -355,30 +419,201 @@ def owns_listener(pid, port):
         return False
 
 
+def launch_background(proc, log):
+    """Portable test/Linux launch; macOS always uses the visible Terminal bridge."""
+    with log.open("ab") as stream:
+        return subprocess.Popen([proc.executable, *proc.args[1:]], cwd=proc.cwd, env=proc.environment,
+                                stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                                start_new_session=True)
+
+
+@dataclass
+class TerminalChild:
+    pid: int
+    started: str
+
+    def poll(self):
+        try:
+            return None if process_birth(self.pid) == self.started else 0
+        except (UpdateError, OSError, subprocess.SubprocessError):
+            return None  # temporary inspection failure is not evidence of exit
+
+    def terminate(self):
+        if self.poll() is None and process_birth(self.pid) == self.started:
+            os.kill(self.pid, signal.SIGTERM)
+
+    def wait(self, timeout):
+        deadline = time.monotonic() + timeout
+        while self.poll() is None:
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired("Pulse", timeout)
+            time.sleep(.1)
+        return 0
+
+
+def open_terminal(command):
+    # Pass command as an AppleScript argument, never interpolate it into source.
+    program = 'on run argv\ntell application "Terminal"\nactivate\ndo script (item 1 of argv)\nend tell\nend run'
+    result = subprocess.run(["/usr/bin/osascript", "-e", program, command],
+                            capture_output=True, timeout=15)
+    if result.returncode:
+        raise UpdateError("Не удалось открыть окно Terminal. Разрешите управление Terminal в "
+                          "Системные настройки → Конфиденциальность и безопасность → Автоматизация. "
+                          "Pulse не запускается скрыто: при необходимости откройте Start.command вручную.")
+
+
+def launch_in_terminal(proc, log):
+    # The socket directory is owner-only. Neither the environment nor any secrets
+    # go into AppleScript, shell arguments, a .command file, or a JSON file.
+    # /tmp keeps the pathname below macOS's short AF_UNIX pathname limit.
+    with tempfile.TemporaryDirectory(prefix="pulse-restart-", dir="/tmp") as name:
+        folder = Path(name)
+        folder.chmod(0o700)
+        path = folder / "launch.sock"
+        client = folder / "client.py"
+        client.write_text(TERMINAL_CLIENT_SOURCE, encoding="utf-8")
+        client.chmod(0o600)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+            server.bind(str(path))
+            path.chmod(0o600)
+            server.listen(1)
+            server.settimeout(20)
+            command = "umask 077; cd " + shlex.quote(str(proc.cwd)) + " && " + shlex.join([
+                "/usr/bin/script", "-q", str(log), proc.executable, "-B", str(client), str(path),
+            ])
+            open_terminal(command)
+            try:
+                with server.accept()[0] as connection:
+                    connection.settimeout(10)
+                    with connection.makefile("rwb") as stream:
+                        hello = read_bridge(stream)
+                        pid = hello.get("pid")
+                        if type(pid) is not int or pid <= 1 or pid == proc.pid:
+                            raise UpdateError("Terminal не подтвердил новый процесс Pulse.")
+                        birth = process_birth(pid)
+                        if birth is None:
+                            raise UpdateError("Новый процесс Terminal уже завершился.")
+                        payload = dict(executable=proc.executable, args=proc.args, cwd=str(proc.cwd),
+                                       environment=proc.environment)
+                        stream.write(json.dumps(payload, ensure_ascii=True).encode("ascii") + b"\n")
+                        stream.flush()
+                        return TerminalChild(pid, birth)
+            except (OSError, ValueError):
+                raise UpdateError("Terminal не подтвердил запуск. Проверьте новое окно и разрешения "
+                                  "Автоматизации, затем при необходимости запустите Start.command вручную.") from None
+
+
+def read_bridge(stream):
+    line = stream.readline(4 * 1024 * 1024 + 1)
+    if not line.endswith(b"\n") or len(line) > 4 * 1024 * 1024:
+        raise UpdateError("Не удалось передать параметры запуска в Terminal.")
+    value = json.loads(line)
+    if not isinstance(value, dict):
+        raise UpdateError("Terminal получил некорректные параметры запуска.")
+    return value
+
+
+def terminal_restart(path):
+    """Runs in the visible Terminal; replace this helper with foreground Pulse."""
+    try:
+        path = Path(path)
+        owner = path.parent.stat()
+        entry = path.lstat()
+        if (owner.st_uid != os.getuid() or stat.S_IMODE(owner.st_mode) != 0o700
+                or entry.st_uid != os.getuid() or not stat.S_ISSOCK(entry.st_mode)):
+            raise UpdateError("Небезопасный канал запуска Terminal.")
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.settimeout(20)
+            connection.connect(str(path))
+            with connection.makefile("rwb") as stream:
+                stream.write(json.dumps({"pid": os.getpid()}).encode("ascii") + b"\n")
+                stream.flush()
+                payload = read_bridge(stream)
+        executable, args, environment = payload["executable"], payload["args"], payload["environment"]
+        if (not isinstance(executable, str) or not Path(executable).is_absolute()
+                or not isinstance(args, list) or not args or not all(isinstance(a, str) for a in args)
+                or not isinstance(environment, dict)
+                or not all(isinstance(k, str) and isinstance(v, str) for k, v in environment.items())):
+            raise UpdateError("Неверные параметры запуска Pulse.")
+        os.chdir(payload["cwd"])
+        print("Pulse запускается с прежними параметрами. Для остановки нажмите Ctrl+C в этом окне.", flush=True)
+        os.execve(executable, [executable, *args[1:]], environment)
+    except (UpdateError, OSError, ValueError, KeyError):
+        # Never print the payload: it includes the inherited private environment.
+        print("Не удалось запустить Pulse в Terminal. Вернитесь к окну обновления и проверьте результат. "
+              "Если Pulse не работает, откройте Start.command вручную.", flush=True)
+        return 1
+
+
+# Capture only static helper source NOW, before Git may replace this module. The
+# original server can use a different Python version from the updater. Its small
+# source-only client remains compatible and contains no environment or secrets.
+TERMINAL_CLIENT_SOURCE = (
+    "import json, os, socket, stat, sys\nfrom pathlib import Path\n"
+    "class UpdateError(Exception):\n    pass\n\n"
+    + inspect.getsource(read_bridge) + "\n" + inspect.getsource(terminal_restart)
+    + "\nsys.exit(terminal_restart(sys.argv[1]))\n"
+)
+
+
+def port_occupied(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=2):
+            return True
+    except ConnectionRefusedError:
+        return False
+
+
 def restart_pulse(proc, log):
     port = process_port(proc)
+    if port_occupied(port):
+        raise UpdateError("Порт Pulse уже занят. Вторая копия не запускается; проверьте кабинет и открытые окна Terminal.")
     print("Запускаю Pulse с прежними параметрами. Журнал:", log)
-    with log.open("ab") as stream:
-        child = subprocess.Popen([proc.executable, *proc.args[1:]], cwd=proc.cwd, env=proc.environment,
-                                 stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
-                                 start_new_session=True)
+    if sys.platform == "darwin":
+        print("Откроется отдельное видимое окно Terminal. Чтобы остановить Pulse, нажмите в нём Ctrl+C.")
+        child = launch_in_terminal(proc, log)
+    else:
+        child = launch_background(proc, log)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if child.poll() is not None:
             raise UpdateError("Pulse завершился при запуске. Откройте журнал обновления, затем Start.command. Не восстанавливайте базу поверх работающего сервера.")
-        if owns_listener(child.pid, port) and pulse_responds(port):
-            current = process_info(child.pid)
-            if current is not None and current.executable == proc.executable:
-                print(f"Pulse отвечает на порту {port}.")
-                return child
+        try:
+            if owns_listener(child.pid, port) and pulse_responds(port):
+                current = process_info(child.pid)
+                if current is not None and current.executable == proc.executable:
+                    print(f"Pulse отвечает на порту {port}.")
+                    return child
+        except (UpdateError, OSError, subprocess.SubprocessError):
+            pass  # exec and the initial bind can briefly make lsof/sysctl unavailable
         time.sleep(.25)
     raise UpdateError("За 30 секунд Pulse не подтвердил готовность. Он может ещё запускаться; проверьте журнал "
                       "и кабинет, прежде чем открывать Start.command повторно.")
 
 
+def restore_after_update(root, proc, log, stopped):
+    if not stopped:
+        # A failed full inspection after SIGTERM must not short-circuit cleanup.
+        stopped = wait_for_exit(proc, timeout=20)
+    if not stopped:
+        print("Pulse ещё завершается или его состояние не подтверждено. Вторая копия не запускается. "
+              "Дождитесь завершения и при необходимости откройте Start.command.")
+        return
+    try:
+        current = find_pulse(root)
+    except (UpdateError, OSError, ValueError, subprocess.SubprocessError):
+        current = None
+        print("Полная проверка процессов недоступна. Pulse уже завершён; проверю свободный порт перед запуском.")
+    if current is not None:
+        print("Другой Pulse уже запущен из этой папки. Вторая копия не запускается; проверьте кабинет вручную.")
+        return
+    # restart_pulse checks the port before either visible or portable launch.
+    restart_pulse(proc, log)
+
+
 def link_result(restarted):
     if restarted:
-        print("Pulse был перезапущен. Прежняя ссылка для учеников НЕ подтверждена: туннель завершался. "
+        print("Pulse останавливался. Прежняя ссылка для учеников НЕ подтверждена: туннель завершался. "
               "Откройте кабинет учителя, проверьте подключение Cloudflare/ngrok (при необходимости включите его) "
               "и заново скопируйте ссылку для учеников. Даже прежний адрес может потребовать повторного открытия работы.")
     else:
@@ -451,14 +686,9 @@ def update(root, confirm=input):
         print("Восстанавливается запуск, если Pulse был остановлен.")
         raise
     finally:
-        if stop_requested and not stopped:
-            stopped = not same_process(proc)
-        if stopped:
+        if stop_requested:
             try:
-                if find_pulse(root) is not None:
-                    print("Другой Pulse уже запущен из этой папки. Вторая копия не запускается; проверьте кабинет вручную.")
-                else:
-                    restart_pulse(proc, log)
+                restore_after_update(root, proc, log, stopped)
             finally:
                 link_result(True)
         else:

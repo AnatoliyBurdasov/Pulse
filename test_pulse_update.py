@@ -3,11 +3,14 @@
 No GitHub access, real classroom data, or macOS applications are used.
 """
 import contextlib
+import ctypes
 import io
 import json
 import os
+import pty
 from pathlib import Path
 import shutil
+import shlex
 import signal
 import socket
 import sqlite3
@@ -15,9 +18,11 @@ import struct
 import subprocess
 import sys
 import tempfile
+import termios
 import threading
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pulse_update as U
@@ -50,7 +55,7 @@ class UpdateTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='pulse-updater-')
         self.addCleanup(self.tmp.cleanup)
-        self.base = Path(self.tmp.name)
+        self.base = Path(self.tmp.name).resolve()
         self.remote = self.base/'remote.git'
         self.run_git(self.base, 'init', '--bare', str(self.remote))
         self.writer = self.base/'writer'
@@ -72,6 +77,7 @@ class UpdateTests(unittest.TestCase):
         self.before = self.run_git(self.root, 'rev-parse', 'HEAD')
         self.children = []
         self.original_restart = U.restart_pulse
+        self.original_terminal_launcher = U.launch_in_terminal
         # Other tasks may run Python in a different sandbox on this Linux host;
         # its /proc/environ is intentionally unreadable. Isolate inventory to the
         # real child processes created by this fixture; do not mock their identity,
@@ -84,6 +90,10 @@ class UpdateTests(unittest.TestCase):
             return original_run(args, *a, **kw)
         patcher = patch.object(U.subprocess, 'run', side_effect=inventory)
         patcher.start();self.addCleanup(patcher.stop)
+        # Integration fixtures exercise real processes without opening GUI windows
+        # when the suite itself runs on macOS. The Terminal bridge is tested below.
+        launcher = patch.object(U, 'launch_in_terminal', side_effect=U.launch_background)
+        launcher.start();self.addCleanup(launcher.stop)
         self.addCleanup(self.stop_children)
         self.output = io.StringIO()
         self.stdout = contextlib.redirect_stdout(self.output)
@@ -368,6 +378,147 @@ class UpdateTests(unittest.TestCase):
             except AssertionError:
                 time.sleep(.03)
         else:self.fail('Could not inspect custom-data process')
+
+    def test_finally_inspection_error_does_not_block_real_restart(self):
+        proc,port=self.server();self.publish('server.py',SERVER.format(version='new'))
+        find=U.find_pulse;calls=0
+        def unreadable_after_stop(root):
+            nonlocal calls
+            calls+=1
+            if calls>=3:raise U.ProcessInspectionError('temporary ps/lsof failure')
+            return find(root)
+        with patch.object(U,'find_pulse',side_effect=unreadable_after_stop),patch.object(U,'restart_pulse',side_effect=self.restart):
+            with self.assertRaisesRegex(U.ProcessInspectionError,'temporary'):
+                U.update(self.root,confirm=lambda _:'да')
+        proc.wait(timeout=5)
+        self.assertEqual(self.head(),self.before);self.assertTrue(U.pulse_responds(port))
+
+    def test_terminal_bridge_preserves_launch_without_persisting_environment(self):
+        old,port=self.server();proc=U.process_info(old.pid);old.terminate();old.wait(timeout=5)
+        secret='private-value-not-for-command-or-disk'
+        proc.environment['PRIVATE_TEST_VALUE']=secret
+        seen={};log=self.base/'terminal.log'
+        def open_window(command):
+            seen['command']=command
+            words=shlex.split(command);i=words.index('-B')
+            client=Path(words[i+1]);path=Path(words[i+2])
+            seen['client']=client.read_text();seen['folder']=client.parent
+            self.assertEqual(client.parent.stat().st_mode&0o777,0o700)
+            self.assertEqual(path.stat().st_mode&0o777,0o600)
+            with log.open('ab') as stream:
+                child=subprocess.Popen([proc.executable,'-B',str(client),str(path)],
+                                       stdout=stream,stderr=subprocess.STDOUT)
+            self.children.append(child)
+        with patch.object(U,'open_terminal',side_effect=open_window):
+            handle=self.original_terminal_launcher(proc,log)
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline and not U.pulse_responds(port):time.sleep(.03)
+        self.assertTrue(U.pulse_responds(port));self.assertTrue(U.owns_listener(handle.pid,port))
+        current=U.process_info(handle.pid)
+        self.assertEqual(current.args[1:],proc.args[1:]);self.assertEqual(current.cwd,proc.cwd)
+        self.assertEqual(current.environment['PRIVATE_TEST_VALUE'],secret)
+        self.assertEqual(current.environment['PULSE_TEST_MARKER'],'launch preserved')
+        self.assertNotIn(secret,seen['command']);self.assertNotIn(secret,seen['client'])
+        self.assertNotIn(secret,log.read_text());self.assertIn('Ctrl+C',log.read_text())
+        self.assertFalse(seen['folder'].exists())
+
+    def test_terminal_client_runs_in_foreground_and_can_be_stopped_with_ctrl_c(self):
+        old,port=self.server();proc=U.process_info(old.pid);old.terminate();old.wait(timeout=5)
+        master,slave=pty.openpty()
+        self.addCleanup(os.close,master);self.addCleanup(os.close,slave)
+        launched=[]
+        def open_window(command):
+            words=shlex.split(command);i=words.index('-B')
+            child=subprocess.Popen([proc.executable,'-B',words[i+1],words[i+2]],
+                                   stdin=slave,stdout=slave,stderr=slave,start_new_session=True,
+                                   preexec_fn=lambda:U.fcntl.ioctl(0,termios.TIOCSCTTY,0))
+            self.children.append(child);launched.append(child)
+        with patch.object(U,'open_terminal',side_effect=open_window):
+            handle=self.original_terminal_launcher(proc,self.base/'terminal.log')
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline and not U.pulse_responds(port):time.sleep(.03)
+        self.assertTrue(U.pulse_responds(port));self.assertEqual(handle.pid,launched[0].pid)
+        os.write(master,b'\x03')
+        launched[0].wait(timeout=5)
+        self.assertFalse(U.pulse_responds(port));self.assertIsNotNone(handle.poll())
+
+
+class MacProcessTests(unittest.TestCase):
+    live=('S','Mon Dec 28 10:00:00 2026')
+
+    def library(self,fail=0):
+        args=[b'python3',b'server.py',b'--tunnel']
+        raw=struct.pack('=i',len(args))+b'/usr/bin/python3\0\0'+b'\0'.join(args)+b'\0PATH=/usr/bin\0HOME=/Users/test\0'
+        calls=0
+        def sysctl(mib,count,buf,size,*unused):
+            nonlocal calls
+            calls+=1
+            if calls==fail:return -1
+            ctypes.cast(size,ctypes.POINTER(ctypes.c_size_t)).contents.value=len(raw)
+            if buf is not None:ctypes.memmove(buf,raw,len(raw))
+            return 0
+        return SimpleNamespace(sysctl=sysctl)
+
+    def test_ps_zombie_or_missing_is_not_a_live_process(self):
+        for output,code in [(b'Z Mon Dec 28 10:00:00 2026\n',0),(b'',1)]:
+            with self.subTest(output=output),patch.object(U.subprocess,'run',return_value=subprocess.CompletedProcess([],code,output,b'')):
+                self.assertIsNone(U.mac_process_state(100))
+
+    def test_sysctl_failure_rechecks_ps_for_exit_or_zombie(self):
+        for stage in (1,2):
+            with self.subTest(stage=stage),patch.object(U,'mac_process_state',side_effect=[self.live,None]),patch.object(U.ctypes,'CDLL',return_value=self.library(fail=stage)):
+                self.assertIsNone(U.mac_process_info(100))
+        # Exercise the actual ps parser after sysctl fails, with a stat Z reply.
+        replies=[subprocess.CompletedProcess([],0,b'S Mon Dec 28 10:00:00 2026\n',b''),
+                 subprocess.CompletedProcess([],0,b'Z Mon Dec 28 10:00:00 2026\n',b'')]
+        with patch.object(U.subprocess,'run',side_effect=replies),patch.object(U.ctypes,'CDLL',return_value=self.library(fail=1)):
+            self.assertIsNone(U.mac_process_info(100))
+
+    def test_lsof_failure_rechecks_ps(self):
+        with patch.object(U,'mac_process_state',side_effect=[self.live,None]),patch.object(U.ctypes,'CDLL',return_value=self.library()),patch.object(U.subprocess,'run',return_value=subprocess.CompletedProcess([],1,b'',b'')):
+            self.assertIsNone(U.mac_process_info(100))
+        with patch.object(U,'mac_process_state',return_value=self.live),patch.object(U.ctypes,'CDLL',return_value=self.library()),patch.object(U.subprocess,'run',return_value=subprocess.CompletedProcess([],1,b'',b'')):
+            with self.assertRaises(U.ProcessInspectionError):U.mac_process_info(100)
+
+    def test_exit_after_successful_lsof_is_not_an_inspection_error(self):
+        with patch.object(U,'mac_process_state',side_effect=[self.live,None]),patch.object(U.ctypes,'CDLL',return_value=self.library()),patch.object(U.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'p100\nn/Users/test/Pulse\n',b'')):
+            self.assertIsNone(U.mac_process_info(100))
+
+    def test_stop_waits_through_temporary_failure_without_rereading_full_process(self):
+        proc=U.Process(100,'/python',['python','server.py'],Path('/Pulse'),'birth',{})
+        with patch.object(U,'same_process',return_value=True) as same,patch.object(U,'process_birth',side_effect=[U.ProcessInspectionError('exiting'),'birth',None]),patch.object(U.os,'kill') as kill,patch.object(U.time,'sleep'):
+            U.stop_pulse(proc)
+            same.assert_called_once_with(proc);kill.assert_called_once_with(100,signal.SIGTERM)
+
+    def test_cleanup_checks_liveness_without_full_inspection(self):
+        proc=U.Process(100,'/python',['python','server.py'],Path('/Pulse'),'birth',{})
+        with patch.object(U,'wait_for_exit',return_value=True),patch.object(U,'find_pulse',side_effect=U.ProcessInspectionError('zombie race')),patch.object(U,'same_process',side_effect=AssertionError('must not inspect again')),patch.object(U,'restart_pulse') as restart,contextlib.redirect_stdout(io.StringIO()):
+            U.restore_after_update(Path('/Pulse'),proc,Path('/log'),False)
+            restart.assert_called_once_with(proc,Path('/log'))
+        with patch.object(U,'wait_for_exit',return_value=False),patch.object(U,'restart_pulse') as restart,contextlib.redirect_stdout(io.StringIO()):
+            U.restore_after_update(Path('/Pulse'),proc,Path('/log'),False)
+            restart.assert_not_called()
+
+    def test_busy_port_prevents_second_launch_even_when_inspection_failed(self):
+        proc=U.Process(100,'/python',['python','server.py','--port','3000'],Path('/Pulse'),'birth',{})
+        with patch.object(U,'port_occupied',return_value=True),patch.object(U,'launch_in_terminal') as terminal,patch.object(U,'launch_background') as background:
+            with self.assertRaisesRegex(U.UpdateError,'уже занят'):U.restart_pulse(proc,Path('/log'))
+            terminal.assert_not_called();background.assert_not_called()
+
+    def test_macos_uses_visible_launch_only(self):
+        proc=U.Process(100,'/python',['python','server.py','--port','3000'],Path('/Pulse'),'birth',{})
+        child=SimpleNamespace(pid=200,poll=lambda:None)
+        current=U.Process(200,'/python',proc.args,proc.cwd,'new',{})
+        with patch.object(U.sys,'platform','darwin'),patch.object(U,'port_occupied',return_value=False),patch.object(U,'launch_in_terminal',return_value=child) as terminal,patch.object(U,'launch_background') as background,patch.object(U,'owns_listener',return_value=True),patch.object(U,'pulse_responds',return_value=True),patch.object(U,'process_info',return_value=current),contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(U.restart_pulse(proc,Path('/log')),child)
+            terminal.assert_called_once_with(proc,Path('/log'));background.assert_not_called()
+
+    def test_applescript_passes_command_as_argument_and_explains_permission_denial(self):
+        command="cd '/a path/with apostrophe'"
+        with patch.object(U.subprocess,'run',return_value=subprocess.CompletedProcess([],1,b'',b'not authorized -1743')) as run:
+            with self.assertRaisesRegex(U.UpdateError,'Автоматизация'):U.open_terminal(command)
+            args=run.call_args.args[0];self.assertEqual(args[-1],command)
+            self.assertNotIn(command,args[2])
 
 
 if __name__ == '__main__':
