@@ -227,7 +227,8 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
   const line=t=>h('p',{className:'ew-line'},t);
   function why(q,v){
     const {detail}=assess(q,v);
-    const note=q.studentTip||({
+    const note=text(q.studentTip).trim();
+    const guidance=({
       open:'Сравни свой ответ с образцом. Проверь, все ли пункты задания раскрыты. Формулировки могут отличаться.',
       multi:'Для полного балла нужно выбрать все подходящие варианты без лишних.',
       match:'Слева указан пункт задания. После стрелки стоит верная пара.',
@@ -239,7 +240,11 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
       tf:'Сравни смысл утверждения с условием и проверь, нет ли отрицания.',
       choice:'Сопоставь выбранный и правильный варианты с условием. Обрати внимание на слова, которыми они отличаются.'
     })[q.type];
-    return h('div',{className:'ew-why'},h('strong',null,self(q)?'На что обратить внимание':'Разбор ответа'),detail&&line(detail),line(note));
+    return h('div',{className:'ew-why'},
+      h('strong',null,note?(self(q)?'На что обратить внимание':'Разбор ответа'):'Как проверить ответ'),
+      detail&&line(detail),
+      note?line(note):line('Объяснение правила для этого задания ещё не добавлено преподавателем.'),
+      !note&&guidance&&line(guidance));
   }
   function compare(q,v,wrong){
     const key=primary(q);

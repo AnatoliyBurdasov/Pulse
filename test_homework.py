@@ -87,6 +87,21 @@ class HomeworkHTTP(unittest.TestCase):
         self.c("homework/"+p["id"]+"/"+w["id"],cookie=ck,wanted=404,remote=True)
         self.c("homework",cookie=ck,wanted=401)
 
+    def test_student_explanation_waits_for_final_homework_attempt(self):
+        p,ck,w=self.setup_hw()
+        questions=[{**q,"studentTip":"Child has an irregular plural: children.","explanation":"PRIVATE teacher note"} for q in w["questions"]]
+        self.t("works/"+w["id"],"PATCH",{"questions":questions})
+        joined,d=self.join(ck,w)
+        self.assertNotIn("studentTip",d["work"]["questions"][0])
+        first=self.send(w,joined,d["student"],"child")
+        self.assertNotIn("studentTip",first["work"]["questions"][0])
+        _,headers=self.c("cabinet/retry","POST",{"workId":w["id"],"attemptNumber":1},ck,remote=True)
+        second_cookie=ck+"; "+headers["Set-Cookie"].split(";")[0]
+        current=self.c("join/"+w["code"],cookie=second_cookie,remote=True)[0]
+        final=self.send(w,second_cookie,current["student"],"child")
+        self.assertEqual(final["work"]["questions"][0]["studentTip"],questions[0]["studentTip"])
+        self.assertNotIn("explanation",final["work"]["questions"][0])
+
     def test_strict_deadline_and_resume(self):
         p,ck,w=self.setup_hw(1,False,due(24))
         joined,d=self.join(ck,w)

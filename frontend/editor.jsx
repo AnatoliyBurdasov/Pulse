@@ -463,6 +463,22 @@ function Question({ q, n, size, patch, remove, clone, move, locked }) {
           )}
         </div>
       )}
+      <Field label="Объяснение для ученика">
+        <textarea
+          aria-label="Объяснение для ученика"
+          rows="3"
+          maxLength={1400}
+          value={q.studentTip ?? (q.explanation?.trim().startsWith("Для ученика:") ? q.explanation.trim().split("\n")[0].slice("Для ученика:".length).trim() : "")}
+          placeholder="Объясните правило и почему правильный ответ подходит. Например: после -ch во множественном числе добавляется -es: match → matches."
+          onChange={(e) => patch({ studentTip: e.target.value })}
+        />
+        <small>Видно ученику только после открытия результатов. Можно дополнить и после сдачи, не меняя вопросы, ключи и баллы. Заметки преподавателя автоматически не публикуются.</small>
+        {q.explanation && !q.explanation.trim().startsWith("Для ученика:") && (
+          <button type="button" className="text-btn" onClick={() => patch({ studentTip: q.explanation })}>
+            Вставить из объяснения преподавателю
+          </button>
+        )}
+      </Field>
     </section>
   )
 }
@@ -734,7 +750,7 @@ function Form({ original, seed, act }) {
                       ? {
                           ...a,
                           ...p,
-                          ...(a.review && !p.review && Object.keys(p).some((k) => k !== "points")
+                          ...(a.review && !p.review && Object.keys(p).some((k) => k !== "points" && k !== "studentTip")
                             ? {
                                 review: {
                                   ...a.review,
