@@ -55,6 +55,13 @@ class WorkKindTests(unittest.TestCase):
         created = self.call("works", "POST", dict(title="T", kind="test", questions=[question]))
         self.assertEqual(created["kind"], "test")
 
+    def test_student_receives_work_kind_without_answer_keys(self):
+        work = self.call("works", "POST", dict(title="Unit 8", kind="homework", status="active",
+            questions=[dict(type="short", prompt="Plural of cat", answer="cats", points=1)]))
+        joined = self.call("join/" + work["code"] + "/login", "POST", dict(name="Kind Student", pin="1234"))
+        self.assertEqual(joined["work"]["kind"], "homework")
+        self.assertNotIn("answer", joined["work"]["questions"][0])
+
     def test_list_marks_works_with_a_homework_deadline(self):
         work = self.call("works", "POST", dict(title="Demo"))
         listed = lambda: next(w for w in self.call("works")["works"] if w["id"] == work["id"])

@@ -44,10 +44,13 @@ function server({ eco, types = ["short", "short"] } = {}) {
 function attempt(bundle, { host = "localhost", srv = server(), store = storage(), initial } = {}) {
   let timers = [], id = 0, clock = 1000000;
   const listeners = {};
+  const compiled = L.load(bundle), claim = L.find(compiled, "pulse-celebrated-");
+  const kinds = compiled.code.slice(claim.start, claim.end).match(/([\w$]+)\.kindOf\b/)[1];
   const h = L.component(bundle, SYNC, {
     api: /await ([\w$]+)\([\w$]+,"PATCH"/,
     apiStub: srv.api,
     globals: {
+      [kinds]: require("./frontend/kinds"),
       location: { hostname: host },
       sessionStorage: store,
       Date: { now: () => clock },
@@ -65,6 +68,7 @@ function attempt(bundle, { host = "localhost", srv = server(), store = storage()
     change: (i, v) => controls.change(i, v),
     request: (a) => controls.request(a),
     resolve: (v) => controls.resolve(v),
+    dismissCelebration: () => controls.dismissCelebration(),
     advance: (ms) => { clock += ms; },
     delay: () => { assert.equal(timers.length, 1, "ровно один запланированный запрос"); return timers[0].delay; },
     start: () => { assert.equal(timers.length, 1); return timers.shift().fn(); },
@@ -219,6 +223,60 @@ for (const bundle of ["app", "pupil"]) {
     assert.equal(a.view.answers[0], "сохранено раньше");
     assert.equal(a.srv.sent().length, 0);
     a.done();
+  });
+}
+
+for (const bundle of ["app", "pupil"]) {
+  test(bundle + ": celebration waits for successful submission, survives polling and stays dismissed", async () => {
+    const a=attempt(bundle);await a.start();a.srv.s.student.name="Анна";
+    a.request("submit");const release=a.srv.hold();const pending=a.start();
+    assert.equal(a.view.celebration,null);release();await pending;
+    assert.equal(a.view.error,"");assert.ok(a.view.student.submittedAt);
+    const message=a.view.celebration.message;assert.match(message,/Анна/);
+    await a.start();assert.equal(a.view.celebration.message,message);
+    a.dismissCelebration();assert.equal(a.view.celebration,null);await a.start();
+    assert.equal(a.view.celebration,null);a.done();
+  });
+
+  test(bundle + ": failed submission has no celebration; successful retry does", async () => {
+    const a=attempt(bundle);await a.start();a.srv.offline(true);a.request("submit");await a.start();
+    assert.equal(a.view.celebration,null);assert.equal(a.view.student.submittedAt,null);
+    a.srv.offline(false);a.request("submit");await a.start();
+    assert.ok(a.view.celebration);a.done();
+  });
+
+  test(bundle + ": reload of submitted work and completion in another tab do not celebrate", async () => {
+    const srv=server(),store=storage();const a=attempt(bundle,{srv,store});
+    await a.start();a.request("submit");await a.start();assert.ok(a.view.celebration);a.done();
+    const reload=attempt(bundle,{srv,store});assert.equal(reload.view.celebration,null);await reload.start();
+    assert.equal(reload.view.celebration,null);reload.done();
+    const other=attempt(bundle);await other.start();other.srv.s.student.submittedAt="from another tab";
+    await other.start();assert.equal(other.view.celebration,null);other.done();
+  });
+
+  test(bundle + ": new homework attempt celebrates again; reopening the same attempt does not", async () => {
+    const srv=server(),store=storage();srv.s.student.homeworkAttempt=1;srv.s.student.name="Саша";
+    const a=attempt(bundle,{srv,store});await a.start();a.request("submit");await a.start();
+    assert.equal(a.view.celebration.message,"Домашка сдана, Саша! 📚 Свобода!");a.dismissCelebration();
+    srv.s.student.submittedAt=null;await a.start();a.request("submit");await a.start();
+    assert.equal(a.view.celebration,null);a.done();
+    srv.s.student.homeworkAttempt=2;srv.s.student.submittedAt=null;
+    const retry=attempt(bundle,{srv,store});await retry.start();retry.request("submit");await retry.start();
+    assert.equal(retry.view.celebration.message,"Домашка сдана, Саша! 📚 Свобода!");retry.done();
+  });
+
+  test(bundle + ": server conflict and teacher-forced completion do not celebrate", async () => {
+    const a=attempt(bundle);await a.start();a.srv.s.student.revisionNumber++;
+    a.srv.s.student.finishedByTeacher=true;a.srv.s.student.submittedAt="teacher";
+    a.request("submit");await a.start();assert.equal(a.view.celebration,null);a.done();
+  });
+
+  test(bundle + ": celebration is safe when browser storage is disabled", async () => {
+    const store={getItem(){throw Error("disabled")},setItem(){throw Error("disabled")},removeItem(){throw Error("disabled")}};
+    const a=attempt(bundle,{store});await a.start();a.request("submit");await a.start();
+    assert.equal(a.view.error,"");assert.ok(a.view.celebration);a.dismissCelebration();
+    a.srv.s.student.submittedAt=null;await a.start();a.request("submit");await a.start();
+    assert.equal(a.view.celebration,null);a.done();
   });
 }
 

@@ -1041,6 +1041,8 @@ def released_question(q):
 
 def student_view(work, student, db=None):
     details = {key: work[key] for key in ("title", "group", "subject", "status", "showResults", "demo")}
+    if work.get("kind"):
+        details["kind"] = work["kind"]
     details["questionCount"] = len(work["questions"])
     if student and db is not None and (recordings := audio.numbers(DATA, work["id"])):
         details["audio"] = recordings

@@ -6,6 +6,8 @@ function runHook(conf, hostname) {
  let timers=[], id=0, requests=[], fail=false;
  let remote={work:{status:"active",questions:[{type:"choice"}]},student:{id:"one",answers:[""],revisionNumber:0,submittedAt:null}};
  const initial=L.json(remote);
+ const compiled=L.load(conf.bundle),claim=L.find(compiled,"pulse-celebrated-");
+ const kinds=compiled.code.slice(claim.start,claim.end).match(/([\w$]+)\.kindOf\b/)[1];
  const h=L.component(conf.bundle,"Участник сменился. Снова войдите в работу.",{
    api:/await ([\w$]+)\([\w$]+,"PATCH"/,
    apiStub:async(endpoint,method,body)=>{
@@ -15,7 +17,7 @@ function runHook(conf, hostname) {
        if(body.submit)remote.student.submittedAt="submitted";}
      return L.json(remote);
    },
-   globals:{location:{hostname},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+   globals:{[kinds]:require("./frontend/kinds"),location:{hostname},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
      window:{addEventListener(){},removeEventListener(){},scrollTo(){}},
      document:{hidden:false,addEventListener(){},removeEventListener(){}},
      setTimeout(fn,delay){const item={fn,delay,id:++id};timers.push(item);return item.id;},

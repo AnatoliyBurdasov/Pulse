@@ -37,6 +37,7 @@ import {
 } from "./ui"
 import { usePulseControl } from "./observer"
 import { PupilChat } from "./chat"
+import Celebration, { claimCelebration } from "./celebration"
 
 function TopBar({ student, onExit, busy }) {
   return (
@@ -445,7 +446,7 @@ const cacheKey = (student) => "pulse-draft-" + student.id + (student.homeworkAtt
 
 function initialState(data) {
   const { student } = data
-  const state = { ...data, answers: student.answers, conflicts: [], error: "", action: "" }
+  const state = { ...data, answers: student.answers, conflicts: [], error: "", action: "", celebration: null }
   if (!student.submittedAt) {
     try {
       const draft = JSON.parse(sessionStorage.getItem(cacheKey(student)))
@@ -499,6 +500,7 @@ function useAttempt(endpoint, initial, onExit) {
   const running = useRef(false)
   const timer = useRef()
   const lastSync = useRef(0)
+  const celebrated = useRef(new Set())
 
   function update(patch) {
     if (!mounted.current) return
@@ -594,6 +596,10 @@ function useAttempt(endpoint, initial, onExit) {
       update({
         ...data,
         ...merged,
+        celebration:
+          send && submit && !stale && !student.submittedAt && data.student.submittedAt && !data.student.finishedByTeacher
+            ? claimCelebration(data, celebrated.current)
+            : s.celebration,
         action: nextAction,
         notice:
           interrupted && !blocked
@@ -641,7 +647,7 @@ function useAttempt(endpoint, initial, onExit) {
       document.removeEventListener("visibilitychange", resume)
     }
   }, [])
-  return { view, change, request, resolve, retry: () => schedule() }
+  return { view, change, request, resolve, retry: () => schedule(), dismissCelebration: () => update({ celebration: null }) }
 }
 
 // The recording is downloaded only when asked for, to save tunnel traffic.
@@ -717,7 +723,7 @@ function Recordings({ endpoint, numbers, instruction }) {
 }
 
 function Attempt({ endpoint, initial, onExit }) {
-  const { view, change, request, resolve, retry } = useAttempt(endpoint, initial, onExit)
+  const { view, change, request, resolve, retry, dismissCelebration } = useAttempt(endpoint, initial, onExit)
   const { student, work, action, answers, conflicts, invalid, error, notice } = view
   usePulseControl(React, endpoint, view, !invalid, retry)
   const [index, setIndex] = useState(() =>
@@ -878,6 +884,7 @@ function Attempt({ endpoint, initial, onExit }) {
           <LogOut size={16} /> Выйти из работы
         </button>
       </main>
+      {view.celebration && <Celebration key={view.celebration.key} message={view.celebration.message} close={dismissCelebration} />}
       {Array.isArray(work.chat) && (
         <PupilChat key={student.id} endpoint={endpoint} studentId={student.id} initial={work.chat} />
       )}

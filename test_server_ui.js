@@ -20,7 +20,17 @@ async function startServer() {
     child.stderr.on("data", read);
     child.on("exit", () => reject(Error("сервер не запустился: " + out.slice(-800))));
   });
-  return { base, data, stop: () => { child.removeAllListeners("exit"); child.kill("SIGTERM"); fs.rmSync(data, { recursive: true, force: true }); } };
+  return { base, data, stop: async () => {
+    child.removeAllListeners("exit");
+    if (child.exitCode === null && child.signalCode === null) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error("Pulse did not stop before fixture cleanup")), 5000);
+        child.once("exit", () => { clearTimeout(timer); resolve(); });
+        child.kill("SIGTERM");
+      });
+    }
+    fs.rmSync(data, { recursive: true, force: true });
+  } };
 }
 
 // A browser-like client: keeps cookies and can lose the connection.
@@ -51,8 +61,11 @@ function client(base) {
 function pupilPage(bundle, browser, endpoint, initial) {
   let timers = [], id = 0;
   const events = {};
+  const compiled = L.load(bundle), claim = L.find(compiled, "pulse-celebrated-");
+  const kinds = compiled.code.slice(claim.start, claim.end).match(/([\w$]+)\.kindOf\b/)[1];
   const h = L.component(bundle, "Участник сменился. Снова войдите в работу.", {
     globals: {
+      [kinds]: require("./frontend/kinds"),
       location: { hostname: "127.0.0.1" }, AbortSignal, Event,
       sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
       fetch: browser.request,
@@ -150,6 +163,6 @@ test("готовый интерфейс ученика работает с на�
       });
     }
   } finally {
-    server.stop();
+    await server.stop();
   }
 });
