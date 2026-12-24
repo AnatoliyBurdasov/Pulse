@@ -53,7 +53,7 @@ ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 COOKIE_TTL = 30 * 86400
 PDF_BYTES = 15 * 1024 * 1024
-IMPORT_BYTES = 1024 * 1024
+IMPORT_BYTES = 2 * 1024 * 1024
 MAX_BODY = 4 * 1024 * 1024
 MAX_GENERATE = 4 * ((PDF_BYTES + 2) // 3) + 65536
 GENERATING = threading.BoundedSemaphore(2)
@@ -320,7 +320,7 @@ def import_test(raw, reviewed=False):
     """Parse a prepared Pulse Test v1 document. Never trust imported review/status/IDs."""
     require(type(raw) is str, "Загрузите JSON-файл или вставьте его текст.")
     require(type(reviewed) is bool, "Неверное подтверждение проверки.")
-    require(len(raw.encode("utf-8")) <= IMPORT_BYTES, "Размер JSON ограничен 1 МБ.", 413)
+    require(len(raw.encode("utf-8")) <= IMPORT_BYTES, "Размер JSON ограничен 2 МБ.", 413)
 
     def unique(pairs):
         obj = {}
@@ -1703,12 +1703,16 @@ class Handler(BaseHTTPRequestHandler):
                     require(not data["open"] or stored.get("audioScripts"), "Сначала добавьте скрипт.")
                     stored["audioScriptsOpen"] = data["open"]
                 else:
-                    require(set(data) == ({"number"} if method == "DELETE" else {"number", "text"}), "Нужны номер записи и текст.")
+                    require(set(data) == {"number"} if method == "DELETE" else
+                            set(data) in ({"number", "text"}, {"number", "vocabulary"}, {"number", "text", "vocabulary"}),
+                            "Нужны номер записи и текст или словарь.")
                     number = data.get("number")
                     require(type(number) is int and 0 <= number <= audio_scripts.MAX_NUMBER, "Неверный номер записи.")
+                    previous = next((entry for entry in stored.get("audioScripts", []) if entry["number"] == number), None)
                     scripts = [entry for entry in stored.get("audioScripts", []) if entry["number"] != number]
                     if method == "PATCH":
-                        scripts.append({"number": number, "text": data["text"]})
+                        require(previous is not None or "text" in data, "Сначала добавьте скрипт.")
+                        scripts.append({**(previous or {}), **data})
                     stored["audioScripts"] = script_fields({"audioScripts": scripts})["audioScripts"]
                     if not scripts:
                         stored["audioScriptsOpen"] = False
@@ -1744,7 +1748,17 @@ class Handler(BaseHTTPRequestHandler):
                     db.execute("UPDATE works SET spec=? WHERE id=?", (encode(stored), wid))
                     return work_by_id(db, wid)
                 if method == "PATCH":
-                    spec = work_spec({**work, **{k: v for k, v in data.items() if k in WORK_KEYS}})
+                    changes = {k: v for k, v in data.items() if k in WORK_KEYS}
+                    if isinstance(changes.get("audioScripts"), list):
+                        prior = {entry["number"]: entry for entry in work.get("audioScripts", [])}
+                        changes["audioScripts"] = [
+                            {**({"vocabulary": prior[entry["number"]]["vocabulary"]}
+                                if isinstance(entry, dict) and type(entry.get("number")) is int
+                                and "vocabulary" in prior.get(entry["number"], {}) else {}), **entry}
+                            if isinstance(entry, dict) else entry
+                            for entry in changes["audioScripts"]
+                        ]
+                    spec = work_spec({**work, **changes})
                     if work["students"] and "control" in data:
                         require(monitor.settings(work.get("control",{}))==spec.get("control"),"Режим выбирается до входа первого ученика. Создайте копию.",409)
                     if spec["status"]=="closed":monitor.close(db,work)

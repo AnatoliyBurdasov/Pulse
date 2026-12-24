@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { api, Modal, ErrorLine } from "./ui"
+import { VocabularyText, VocabularyEditor } from "./vocabulary.jsx"
+import { analyzeVocabulary } from "./vocabulary.js"
 import { Headphones, FileText, LockKeyhole, Eye, Pencil, Trash2 } from "lucide-react"
 
 const readFile = file => new Promise((resolve,reject)=> {const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error("Не удалось прочитать файл."));r.readAsDataURL(file)})
@@ -25,6 +27,8 @@ function Script({ work, number, present, refresh, say }) {
   const script = work.audioScripts?.find(s => s.number === number)
   const [editing, setEditing] = useState(false), [value, setValue] = useState(script?.text || ""), [busy, setBusy] = useState(false), [error, setError] = useState("")
   const [review, setReview] = useState(false)
+  const [vocabEdit, setVocabEdit] = useState(false)
+  const coverage = script && analyzeVocabulary(script.text,script.vocabulary)
   const dirty = editing && value !== (script?.text || "")
   useEffect(() => { setValue(script?.text || "") }, [script?.text])
   useEffect(() => {
@@ -39,6 +43,11 @@ function Script({ work, number, present, refresh, say }) {
       await api(`works/${work.id}/audio-scripts`, "PATCH", { number, text: value })
       setEditing(false); await refresh(); say("Скрипт сохранён слово в слово.")
     } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+  async function saveVocabulary(vocabulary) {
+    setBusy(true)
+    try { await api(`works/${work.id}/audio-scripts`, "PATCH", {number,vocabulary}); await refresh(); setVocabEdit(false); say("Словарь сохранён.") }
+    finally { setBusy(false) }
   }
   async function removeScript() {
     if (!confirm(`Удалить скрипт «${label(number)}»? Аудиозапись останется.`)) return
@@ -60,19 +69,22 @@ function Script({ work, number, present, refresh, say }) {
       }}/></label></div>}
     {editing ? <div className="stack audio-script-edit">
       <label><span>Дословный скрипт · {label(number).toLowerCase()}</span><textarea aria-label={"Скрипт: " + label(number)} rows={9} maxLength={50000} value={value} disabled={busy} onChange={e => setValue(e.target.value)} /></label>
-      <small className="muted">Сохраните имена говорящих и переносы строк. Текст не исправляется автоматически.</small>
+      <small className="muted">Сохраните имена говорящих и переносы строк. Текст не исправляется автоматически. Словарь сохранится; проверьте его после изменения текста.</small>
       <div className="row audio-actions"><button className="btn primary" disabled={busy || !value.trim()} onClick={save}>Сохранить скрипт</button>
         <button className="btn secondary" disabled={busy} onClick={() => { if (!dirty || confirm("Отменить несохранённые исправления скрипта?")) { setValue(script?.text || ""); setEditing(false) } }}>Отмена</button></div>
     </div> : script ? <>
       <pre className="audio-script-text">{script.text}</pre>
+      <p className="muted">Без перевода: {coverage.missing} из {coverage.total} слов{coverage.unused.length ? ` · Нет в тексте: ${coverage.unused.length} (сохранены)` : ""}</p>
+      {vocabEdit && <VocabularyEditor script={script} save={saveVocabulary} cancel={()=>setVocabEdit(false)} busy={busy}/>}
       <div className="audio-actions"><button className="btn secondary" onClick={() => setReview(true)}><FileText size={16} />Разбор</button>
-        <button className="text-btn" onClick={() => setEditing(true)}><Pencil size={15} />Исправить</button>
+        <button className="text-btn" onClick={() => setVocabEdit(!vocabEdit)}>Редактировать словарь</button>
+        <button className="text-btn" onClick={() => {setVocabEdit(false);setEditing(true)}}><Pencil size={15} />Исправить</button>
         <button className="text-btn red" disabled={busy} onClick={removeScript}><Trash2 size={15} />Удалить скрипт</button></div>
     </> : <button className="text-btn" onClick={() => setEditing(true)}>Добавить скрипт</button>}
     <ErrorLine error={error} />
     {review && <Modal title={label(number) + " · разбор"} cls="wide audio-review" close={() => setReview(false)}>
       <div className="audio-review-player">{present ? <Player wid={work.id} number={number} /> : <p className="muted">Аудио ещё не загружено.</p>}</div>
-      <pre className="audio-script-text audio-script-large">{script?.text}</pre>
+      {script && <><small className="muted">Без перевода: {coverage.missing} из {coverage.total} слов</small><VocabularyText script={script} className="audio-script-text audio-script-large"/></>}
       <button className="btn secondary" onClick={() => setReview(false)}>Закрыть</button>
     </Modal>}
   </section>

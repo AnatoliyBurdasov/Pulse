@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const LIMIT = 1024 * 1024;
+const LIMIT = 2 * 1024 * 1024;
 const labels = {choice:"Один вариант",multi:"Несколько вариантов",tf:"True / False",blank:"Пропуск",match:"Сопоставление",short:"Короткий ответ",open:"Развёрнутый ответ",order:"Порядок слов",gaps:"Несколько пропусков",correction:"Исправление ошибок"};
 let rawText = "", validatedText = null, busy = false, edited = false;
 function node(tag, text, cls) {
@@ -52,7 +52,7 @@ function update(text, name) {
 async function loadFile(file) {
   if (!file || busy) return;
   update("", "Выберите или перетащите JSON");
-  if (file.size > LIMIT) { error("Размер JSON ограничен 1 МБ."); return; }
+  if (file.size > LIMIT) { error("Размер JSON ограничен 2 МБ."); return; }
   busy = true; sync();
   try {
     const text = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
@@ -142,7 +142,7 @@ $("sample").addEventListener("click",async()=>{
 $("validate").addEventListener("click",async()=>{
   if(busy)return;
   clearPreview(); error("");
-  if(new TextEncoder().encode(rawText).length>LIMIT){error("Размер JSON ограничен 1 МБ.");sync();return;}
+  if(new TextEncoder().encode(rawText).length>LIMIT){error("Размер JSON ограничен 2 МБ.");sync();return;}
   busy=true;sync();
   $("validate").textContent="Проверяем…";
   try { const res=await api("works/import-preview",{text:rawText}); validatedText=rawText; render(res); }

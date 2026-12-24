@@ -123,6 +123,7 @@ function makeReact() {
       if (!(i in slots)) slots[i] = { value: typeof initial === "function" ? initial() : initial };
       return [slots[i].value, (v) => { slots[i].value = typeof v === "function" ? v(slots[i].value) : v; dirty = true; }];
     },
+    useMemo(fn, deps) { const i = index++; const slot = slots[i] || (slots[i] = {}); if (changed(slot.deps, deps)) { slot.value=fn(); slot.deps=deps; } return slot.value; },
     useRef(value) { const i = index++; if (!(i in slots)) slots[i] = { current: value }; return slots[i]; },
     useEffect(fn, deps) {
       const i = index++;
@@ -162,7 +163,7 @@ function component(bundleName, marker, { globals = {}, api, apiStub, stubs = {} 
   function add(name, start, end, isArrow) {
     const source = bundle.code.slice(start, end);
     parts.set(name, isArrow ? `var ${name}=${source};` : source);
-    for (const m of source.matchAll(/(?:\(0,\s*)?([\w$]+)(?:\.default)?\.(?:createElement|useState|useEffect|useRef|Fragment)\b/g))
+    for (const m of source.matchAll(/(?:\(0,\s*)?([\w$]+)(?:\.default)?\.(?:createElement|useState|useEffect|useMemo|useRef|Fragment)\b/g))
       if (m[1] !== "document") reactNames.add(m[1]);
     const local = bundle.tokens.filter((x) => x.start >= start && x.end <= end);
     for (let i = 0; i < local.length; i++) {

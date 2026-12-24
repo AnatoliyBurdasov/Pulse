@@ -1,20 +1,54 @@
-"""Verbatim listening transcripts stored in work specs, never in public files."""
+"""Verbatim listening transcripts and optional contextual vocabulary, kept in work specs."""
+import json
+import re
+
 MAX_TEXT = 50000
 MAX_TOTAL = 200000
 MAX_NUMBER = 999999
 MAX_COUNT = 20
+MAX_VOCABULARY = 2500
+MAX_VOCABULARY_TOTAL = 10000
+MAX_VOCABULARY_BYTES = 1536 * 1024
+WORD = re.compile(r"[^\W_]+(?:[’'‐‑-][^\W_]+)*")
+
 
 class ScriptError(ValueError):
     pass
+
+
+def validate_vocabulary(vocab, prefix):
+    if not isinstance(vocab, list) or len(vocab) > MAX_VOCABULARY:
+        raise ScriptError(prefix + f"vocabulary: список до {MAX_VOCABULARY} элементов.")
+    keys = set()
+    for word in vocab:
+        if not isinstance(word, dict) or set(word) != {"term", "translation"}:
+            raise ScriptError(prefix + "В словаре нужны term и translation.")
+        term, translation = word["term"], word["translation"]
+        if not isinstance(term, str) or not isinstance(translation, str) or not term.strip() or not translation.strip() or len(term) > 150 or len(translation) > 250:
+            raise ScriptError(prefix + "Термин (до 150 символов) и перевод (до 250) обязательны.")
+        if any(ord(c) < 32 for c in term + translation):
+            raise ScriptError(prefix + "Недопустимые управляющие символы в словаре.")
+        if not all(WORD.fullmatch(part) for part in term.split()):
+            raise ScriptError(prefix + "Термин должен содержать английское слово или выражение.")
+        key = " ".join(term.lower().replace("’", "'").replace("‐", "-").replace("‑", "-").split())
+        if key in keys:
+            raise ScriptError(prefix + "Термин повторяется: " + term)
+        keys.add(key)
+    try:
+        return len(json.dumps(vocab, ensure_ascii=False).encode("utf-8"))
+    except UnicodeError:
+        raise ScriptError(prefix + "Неверная кодировка словаря.") from None
+
 
 def validate(value, *, imported=False):
     if not isinstance(value, list) or len(value) > MAX_COUNT:
         raise ScriptError(f"audioScripts: нужен список, не больше {MAX_COUNT} скриптов.")
     result, seen, total = [], set(), 0
+    vocab_count = vocab_bytes = 0
     for i, item in enumerate(value, 1):
         prefix = f"Скрипт {i}. "
-        if not isinstance(item, dict) or set(item) != {"number", "text"}:
-            raise ScriptError(prefix + 'Нужны только поля number и text.')
+        if not isinstance(item, dict) or not {"number", "text"} <= set(item) <= {"number", "text", "vocabulary"}:
+            raise ScriptError(prefix + 'Нужны number и text; vocabulary необязателен.')
         number, text = item["number"], item["text"]
         if type(number) is not int or not (1 if imported else 0) <= number <= MAX_NUMBER:
             raise ScriptError(prefix + 'Неверный номер записи.')
@@ -32,6 +66,13 @@ def validate(value, *, imported=False):
         if total > MAX_TOTAL:
             raise ScriptError(f"Общий размер скриптов — не больше {MAX_TOTAL} символов.")
         seen.add(number)
-        # Do not trim, normalize, split or rewrite the teacher's text.
-        result.append({"number": number, "text": text})
+        entry = {"number": number, "text": text}
+        if "vocabulary" in item:
+            vocab = item["vocabulary"]
+            vocab_bytes += validate_vocabulary(vocab, prefix)
+            vocab_count += len(vocab)
+            if vocab_count > MAX_VOCABULARY_TOTAL or vocab_bytes > MAX_VOCABULARY_BYTES:
+                raise ScriptError("Словарь превышает общий лимит 10 000 элементов или 1,5 МБ.")
+            entry["vocabulary"] = vocab
+        result.append(entry)
     return sorted(result, key=lambda entry: entry["number"])

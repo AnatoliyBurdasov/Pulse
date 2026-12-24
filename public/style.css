@@ -2454,3 +2454,13 @@ tbody tr:hover td {
   .card-participants-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 8px; }
   .card-attempt-status { grid-column: 2; justify-self: start; }
 }
+
+/* Listening dictionary: natural reading, inline tap targets and a responsive bottom panel. */
+.pulse-vocab-text {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
+.pulse-vocab-word {appearance:none;display:inline;padding:0;margin:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;cursor:pointer;white-space:pre-wrap;text-align:inherit;box-shadow:none;border-radius:3px}
+.pulse-vocab-word.phrase {text-decoration:underline;text-decoration-color:#a9b6c7;text-underline-offset:3px;text-decoration-thickness:1px}
+.pulse-vocab-word.selected,.pulse-vocab-word:focus-visible {background:#dceaff;color:#174a86;outline:2px solid #76a8e9;outline-offset:1px}
+@media (hover:hover) {.pulse-vocab-word:hover {background:#edf4ff;color:#174a86}}
+.pulse-vocab-pop {position:fixed;z-index:10000;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 24px));box-sizing:border-box;padding:16px;background:#fff;color:#17233b;border:1px solid #b8c8dd;border-radius:14px;box-shadow:0 6px 32px #15283b38;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
+.pulse-vocab-pop .row{flex-wrap:wrap}.pulse-vocab-pop p{margin:8px 0 12px}.pulse-vocab-editor textarea{width:100%;font-family:monospace;box-sizing:border-box}
+@media (max-width:600px){.pulse-vocab-pop .btn{width:100%;min-height:44px}.pulse-vocab-pop .text-btn{min-height:44px}.pulse-vocab-text{line-height:1.9}.pulse-vocab-editor .row{flex-wrap:wrap}}
