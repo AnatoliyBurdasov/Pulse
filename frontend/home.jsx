@@ -21,6 +21,8 @@ import {
   BookOpenText,
   Users,
   Clock3,
+  CalendarDays,
+  ChevronRight,
   FileDown,
   Download,
   Activity,
@@ -216,41 +218,37 @@ function Card({ w, act }) {
           ))}
         </select>
       </div>
-      <div className="card-participation">
+      <div className={"card-participation" + (n ? "" : " is-empty")}>
         {n ? <>
-          <div className="card-held-date"><Clock3 size={15} aria-hidden="true" /><span>Проводилась: {participationRange(dates)}</span></div>
-          <button className="card-people" aria-label={"Участники работы «" + w.title + "»"} onClick={() => setParticipantsOpen(true)}>
-            <span className="card-people-names">{people.slice(0, 3).map(s => <span key={s.id} title={s.name}>{s.name}</span>)}</span>
-            <span className="card-people-more">{n > 3 ? "+ ещё " + (n - 3) : "Список участников"}</span>
+          <div className="card-held-date" aria-label="Дата проведения">
+            <CalendarDays size={15} aria-hidden="true" /><span>{participationRange(dates)}</span>
+          </div>
+          <button className="card-people" aria-label={"Участники работы «" + w.title + "»"} aria-haspopup="dialog" onClick={() => setParticipantsOpen(true)}>
+            <span className="card-people-names">{people.slice(0, 3).map(s => <span className="card-person-chip" key={s.id} title={s.name}>{s.name}</span>)}</span>
+            {n > 3 && <span className="card-people-more">+ ещё {n - 3}</span>}
           </button>
-        </> : <p className="muted">Ещё не проходили</p>}
+        </> : <span className="card-no-attempts"><CalendarDays size={16} aria-hidden="true" />Ещё не проходили</span>}
       </div>
       {participantsOpen && <Modal title={"Участники: " + w.title} close={() => setParticipantsOpen(false)} cls="card-participants-dialog">
+        <p className="card-participants-hint">{studentsN(n)} · дата и статус последней попытки</p>
         <ul className="card-participants-list">{people.map(s => <li key={s.id}>
-          <strong>{s.name}</strong>
-          <span>{dateLabel(s.startedAt)} · {s.submitted ? "Сдал" : "Ещё выполняет"}</span>
+          <Avatar name={s.name} />
+          <div className="card-participant-detail"><strong>{s.name}</strong><span>{dateLabel(s.startedAt)}</span></div>
+          <span className={"card-attempt-status " + (s.submitted ? "is-submitted" : "is-progress")}>{s.submitted ? "Сдал" : "Ещё выполняет"}</span>
         </li>)}</ul>
         <button className="btn secondary" onClick={() => setParticipantsOpen(false)}>Закрыть</button>
       </Modal>}
       <div className="row spread card-bottom">
-        {draft ? (
-          <span className="row muted">
-            <Clock3 size={16} />
-            Изменено {shortDate(w.updatedAt)}
-          </span>
+        {n ? (
+          <button className="card-participants-count" aria-label={"Открыть список участников работы «" + w.title + "»"} aria-haspopup="dialog" onClick={() => setParticipantsOpen(true)}>
+            <Users size={16} aria-hidden="true" />
+            <span>{studentsN(n)}</span>
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        ) : draft ? (
+          <span className="row muted"><Clock3 size={16} />Изменено {shortDate(w.updatedAt)}</span>
         ) : (
-          <span className="row muted">
-            {n > 0 ? (
-              <span className="avatars">
-                {people.slice(0, 3).map((s) => (
-                  <Avatar key={s.id} name={s.name} />
-                ))}
-              </span>
-            ) : (
-              <Users size={16} />
-            )}
-            {studentsN(n)}
-          </span>
+          <span className="row muted"><Users size={16} />{studentsN(n)}</span>
         )}
         {draft ? (
           <button className="card-action" onClick={() => go(path)}>

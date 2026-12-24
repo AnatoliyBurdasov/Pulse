@@ -2386,23 +2386,71 @@ tbody tr:hover td {
 .chat-open{display:inline-flex;align-items:center;gap:4px;font-size:13px;margin-left:8px}
 .chat-new{font-weight:700;color:var(--red)}
 
-/* Teacher work cards: fixed preview space keeps footers aligned within a row. */
-.card-participation { min-width: 0; min-height: 139px; margin: 0 0 16px; font-size: 13px; }
-.card-held-date { display: flex; gap: 6px; align-items: flex-start; min-height: 36px; color: var(--muted); }
-.card-held-date svg { flex: none; margin-top: 2px; }
+/* Teacher work cards: compact details in the platform's muted surfaces. */
+.card-participation {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 11px 12px;
+  border: 1px solid #edf0f6;
+  border-radius: 12px;
+  background: #f8faff;
+  font-size: 12px;
+}
+.card-held-date, .card-no-attempts { display: flex; align-items: center; gap: 7px; color: var(--muted); line-height: 19px; }
+.card-held-date svg, .card-no-attempts svg { flex: none; color: #8b9ab3; }
 .card-held-date span { overflow-wrap: anywhere; }
-.card-people { position: relative; z-index: 2; width: 100%; text-align: left; border-radius: 8px; padding: 3px 0; }
-.card-people:hover { background: var(--pale); }
-.card-people:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.card-people-names { display: grid; grid-template-rows: repeat(3, 21px); min-width: 0; }
-.card-people-names > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-people-more { display: block; color: var(--blue); font-weight: 600; line-height: 22px; }
+.card-participation.is-empty { display: flex; align-items: center; min-height: 81px; }
+.card-people {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  text-align: left;
+  border-radius: 6px;
+}
+.card-people-names { display: contents; }
+.card-person-chip {
+  display: block;
+  min-width: 0;
+  max-width: min(148px, calc(50% - 3px));
+  padding: 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #56647d;
+  background: white;
+  border: 1px solid #e6ebf4;
+  border-radius: 6px;
+  line-height: 18px;
+}
+.card-people:hover .card-person-chip { border-color: #c5d4fa; color: var(--blue); }
+.card-people-more { padding: 3px 2px; color: var(--blue); font-weight: 600; line-height: 20px; white-space: nowrap; }
+.card-participants-count { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 7px; padding: 7px 0; border-radius: 6px; color: var(--muted); font-size: 13px; }
+.card-participants-count:hover { color: var(--blue); }
+.card-people:focus-visible, .card-participants-count:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .card-participants-dialog { max-width: min(560px, calc(100vw - 24px)); }
 .card-participants-dialog h2 { overflow-wrap: anywhere; min-width: 0; }
 .card-participants-dialog header .icon-btn { flex: none; }
+.card-participants-hint { font-size: 13px; }
 .card-participants-list { list-style: none; padding: 0; margin: 18px 0; }
-.card-participants-list li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid #e9edf4; overflow-wrap: anywhere; }
-.card-participants-list li span { color: var(--muted); font-size: 13px; }
-.list .card-participation { grid-column: 2; grid-row: 2; margin: 8px 12px 0; min-height: 0; }
-.list .card-people-names { grid-template-rows: none; grid-auto-rows: 21px; }
+.card-participants-list li { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid #e9edf4; }
+.card-participants-list .avatar { flex: none; width: 32px; height: 32px; font-size: 11px; }
+.card-participant-detail { display: grid; flex: 1; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.card-participant-detail strong { font-size: 14px; font-weight: 600; }
+.card-participant-detail > span { color: var(--muted); font-size: 12px; }
+.card-attempt-status { flex: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.card-attempt-status.is-submitted { color: #168765; background: #e8f7f0; }
+.card-attempt-status.is-progress { color: #8c6d35; background: #fff5df; }
+.list .card-participation { grid-column: 2; grid-row: 2; margin: 8px 12px 0; }
+.list .card-participation.is-empty { min-height: 0; }
 @media (max-width: 700px) { .list .card-participation { margin-inline: 6px; } }
+@media (max-width: 400px) {
+  .card-participants-dialog > section { padding: 20px; }
+  .card-participants-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 8px; }
+  .card-attempt-status { grid-column: 2; justify-self: start; }
+}
