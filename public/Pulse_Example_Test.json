@@ -21,7 +21,8 @@
       "topic": "There is / There are",
       "difficulty": "Easy",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Lamp — исчисляемое существительное в единственном числе, поэтому is."
+      "explanation": "Lamp — исчисляемое существительное в единственном числе, поэтому is.",
+      "studentTip": "A lamp — одна лампа, поэтому говорим there is. There are нужно, когда предметов несколько."
     },
     {
       "type": "choice",
@@ -37,7 +38,8 @@
       "topic": "Plural forms",
       "difficulty": "Easy",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "К существительному box добавляется -es: boxes."
+      "explanation": "К существительному box добавляется -es: boxes.",
+      "studentTip": "После -x во множественном числе добавляем -es: box → boxes. Просто -s здесь не подходит, а апостроф не нужен."
     },
     {
       "type": "choice",
@@ -53,7 +55,8 @@
       "topic": "Articles: A / An",
       "difficulty": "Easy",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Выбираем an перед гласным звуком в начале umbrella."
+      "explanation": "Выбираем an перед гласным звуком в начале umbrella.",
+      "studentTip": "Umbrella начинается с гласного звука, поэтому перед словом ставим an. Выбираем по звуку, а не только по первой букве."
     },
     {
       "type": "choice",
@@ -69,7 +72,8 @@
       "topic": "Quantifiers with containers",
       "difficulty": "Medium",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Конструкция: число + единица измерения или ёмкость + of + существительное."
+      "explanation": "Конструкция: число + единица измерения или ёмкость + of + существительное.",
+      "studentTip": "Когда называем содержимое бутылки, используем of: two bottles of water — две бутылки воды. Предлог of связывает ёмкость и её содержимое."
     },
     {
       "type": "choice",
@@ -85,7 +89,8 @@
       "topic": "Prepositions of place",
       "difficulty": "Easy",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Inside означает «внутри», поэтому подходит in."
+      "explanation": "Inside означает «внутри», поэтому подходит in.",
+      "studentTip": "Inside значит «внутри». Ключи внутри ящика, поэтому нужен in; on означало бы «на поверхности»."
     },
     {
       "type": "choice",
@@ -101,7 +106,8 @@
       "topic": "Some / Any / No",
       "difficulty": "Medium",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "В нейтральном отрицательном предложении об отсутствии молока употребляется any."
+      "explanation": "В нейтральном отрицательном предложении об отсутствии молока употребляется any.",
+      "studentTip": "В отрицании с not обычно используем any: there is not any milk — молока совсем нет. Some в таком обычном отрицании не подходит."
     },
     {
       "type": "choice",
@@ -117,7 +123,8 @@
       "topic": "How many / How much",
       "difficulty": "Medium",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Water — неисчисляемое существительное; спрашиваем о количестве с помощью how much."
+      "explanation": "Water — неисчисляемое существительное; спрашиваем о количестве с помощью how much.",
+      "studentTip": "Молоко и воду не считают по отдельным штукам. О количестве воды спрашиваем How much water; How many нужно для предметов, которые можно посчитать."
     },
     {
       "type": "choice",
@@ -133,7 +140,8 @@
       "topic": "Questions with There is / There are",
       "difficulty": "Medium",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "В вопросе о нескольких стульях используем Are there ...?"
+      "explanation": "В вопросе о нескольких стульях используем Are there ...?",
+      "studentTip": "Chairs — несколько стульев, поэтому нужна форма are. В вопросе ставим её перед there: Are there any chairs?"
     },
     {
       "type": "choice",
@@ -149,7 +157,8 @@
       "topic": "Short answers",
       "difficulty": "Easy",
       "instruction": "Выберите краткий утвердительный ответ.",
-      "explanation": "Краткий утвердительный ответ на Is there ...? — Yes, there is."
+      "explanation": "Краткий утвердительный ответ на Is there ...? — Yes, there is.",
+      "studentTip": "В коротком утвердительном ответе повторяем is: Yes, there is. Are здесь не подходит, потому что речь об одном окне."
     },
     {
       "type": "choice",
@@ -165,7 +174,8 @@
       "topic": "Countable and uncountable nouns",
       "difficulty": "Easy",
       "instruction": "Выберите один правильный ответ.",
-      "explanation": "Money в обычном значении неисчисляемое; some money означает «немного денег»."
+      "explanation": "Money в обычном значении неисчисляемое; some money означает «немного денег».",
+      "studentTip": "Money в английском не употребляется здесь как несколько отдельных предметов: говорим some money — немного денег. Не ставим a перед money."
     }
   ]
 }

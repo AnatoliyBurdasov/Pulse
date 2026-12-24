@@ -255,6 +255,7 @@ def template(d, slot, block, level, prior):
             prompt = prompt.split("?")[0] + "? — ___"
         q = dict(type="choice", prompt=prompt, options=list(options), answer=key, topic=slot["topic"], page=page, source=quote,
                  points=1, difficulty="Medium" if d["difficulty"] == "Mixed" and c in {"place", "no", "quant"} else "Easy", instruction=instruction,
-                 explanation=ru if d.get("explanationLanguage",d["language"])=="Russian" else en)
+                 explanation=ru if d.get("explanationLanguage",d["language"])=="Russian" else en,
+                 studentTip=ru if d.get("explanationLanguage",d["language"])=="Russian" else en)
         return q, focus
     return None

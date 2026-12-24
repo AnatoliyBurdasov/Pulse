@@ -3,6 +3,7 @@ import copy
 import json
 import unittest
 
+import ai
 import knowledge
 import server
 import test_cabinet as fixtures
@@ -24,6 +25,33 @@ class ExplanationValidation(unittest.TestCase):
             with self.subTest(value=type(value)),self.assertRaises(server.Problem):
                 server.question({**q,"studentTip":value},1)
         self.assertEqual(server.question({**q,"studentTip":""},1)["studentTip"],"")
+
+    def test_import_requires_public_explanation_for_every_question(self):
+        for missing in (True, False):
+            for value in ("", " ", "\n\t", None, 123):
+                q=question()
+                if missing:q.pop("studentTip")
+                else:q["studentTip"]=value
+                q["explanation"]="Для ученика: legacy text is not an explicit new public explanation"
+                data=dict(format="pulse-test",version=1,title="Grammar",questions=[question(),q])
+                with self.subTest(missing=missing,value=value),self.assertRaisesRegex(server.Problem,"Вопрос 2"):
+                    server.import_test(json.dumps(data),True)
+
+    def test_ai_requires_and_preserves_learner_explanation(self):
+        from test_methodology import SETTINGS, example
+        q=example()
+        item={**q,"quote":q["source"],"correct":[q["answer"]]}
+        block=[(1,q["source"])]
+        converted=ai.convert(item,block,"choice","Easy",server.question)
+        self.assertEqual(converted["studentTip"],q["studentTip"])
+        for value in (None,"", " "):
+            broken={**item,"studentTip":value}
+            with self.subTest(value=value),self.assertRaises(ai.Invalid):
+                ai.convert(broken,block,"choice","Easy",server.question)
+        payload=ai.make_request(SETTINGS,block,["choice"],["Easy"],[],[],False)
+        schema=payload["format"]["properties"]["questions"]["items"]
+        self.assertIn("studentTip",schema["required"])
+        self.assertIn("simple learner-facing",payload["messages"][0]["content"])
 
     def test_private_notes_never_become_student_tips_automatically(self):
         q=question();q.pop("studentTip")
@@ -55,6 +83,15 @@ class ExplanationHTTP(unittest.TestCase):
         joined,headers=self.c(path+"/login","POST",dict(name="Explanation Student",pin="1234"))
         cookie=headers["Set-Cookie"].split(";")[0]
         return w,path,joined,cookie
+
+    def test_rejected_import_creates_no_work(self):
+        before=self.t("works")
+        q=question();q.pop("studentTip")
+        data=dict(text=json.dumps(dict(format="pulse-test",version=1,title="Rejected",questions=[q])),reviewed=True)
+        for path in ("works/import-preview","works/import"):
+            result=self.t(path,"POST",data,wanted=400)
+            self.assertIn("studentTip",result["error"])
+        self.assertEqual(self.t("works"),before)
 
     def test_reveal_only_after_submission_and_results_permission(self):
         w,path,joined,cookie=self.setup_work()

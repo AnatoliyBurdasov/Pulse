@@ -23,6 +23,7 @@
       "difficulty": "Medium",
       "focus": "Run out of",
       "explanation": "Run out of something — полностью израсходовать запас, остаться без чего-либо.",
+      "studentTip": "Run out of something — полностью израсходовать запас, остаться без чего-либо.",
       "page": 20,
       "source": "run out of"
     },
@@ -42,6 +43,7 @@
       "difficulty": "Medium",
       "focus": "Take advantage of a special offer",
       "explanation": "Take advantage of a special offer — воспользоваться спецпредложением.",
+      "studentTip": "Take advantage of a special offer — воспользоваться спецпредложением.",
       "page": 20,
       "source": "take advantage of a special offer"
     },
@@ -61,6 +63,7 @@
       "difficulty": "Medium",
       "focus": "A/an перед согласным звуком",
       "explanation": "Reusable начинается с согласного звука /r/, поэтому a reusable bag. Two и many требуют множественного числа.",
+      "studentTip": "Reusable начинается с согласного звука /r/, поэтому a reusable bag. Two и many требуют множественного числа.",
       "page": 3,
       "source": "a reusable bag / an onion"
     },
@@ -80,6 +83,7 @@
       "difficulty": "Medium",
       "focus": "Some в вежливой просьбе",
       "explanation": "В вежливой просьбе о напитке естественно использовать some; water как вещество неисчисляемое.",
+      "studentTip": "В вежливой просьбе о напитке естественно использовать some; water как вещество неисчисляемое.",
       "page": 22,
       "source": "Could I have some water, please?"
     },
@@ -96,6 +100,7 @@
       "difficulty": "Medium",
       "focus": "A lot of / lots of перед существительным",
       "explanation": "Оба выражения a lot of / lots of сочетаются с people во множественном числе.",
+      "studentTip": "Оба выражения a lot of / lots of сочетаются с people во множественном числе.",
       "page": 34,
       "source": "a lot of / lots of + множественное число или неисчисляемое."
     },
@@ -115,6 +120,7 @@
       "difficulty": "Medium",
       "focus": "Jar of jam",
       "explanation": "Одна банка: a jar of jam. После a существительное jar в единственном числе.",
+      "studentTip": "Одна банка: a jar of jam. После a существительное jar в единственном числе.",
       "page": 10,
       "source": "a slice of cheese / a bag of rice ломтик сыра / пакет риса a jar of jam / a bar of chocolate банка варенья / плитка шоколада a roll of paper towels / a can of soda рулон бумажных полотенец / банка газировки"
     },
@@ -134,6 +140,7 @@
       "difficulty": "Medium",
       "focus": "Carton of milk",
       "explanation": "После two счётная единица cartons во множественном числе, затем of milk; milk — вещество.",
+      "studentTip": "После two счётная единица cartons во множественном числе, затем of milk; milk — вещество.",
       "page": 10,
       "source": "a loaf of bread / a carton of milk"
     },
@@ -153,6 +160,7 @@
       "difficulty": "Medium",
       "focus": "Not enough: меньше необходимого",
       "explanation": "Нужно восемь, имеется шесть: not enough cups — чашек недостаточно.",
+      "studentTip": "Нужно восемь, имеется шесть: not enough cups — чашек недостаточно.",
       "page": 55,
       "source": "ENOUGH = достаточно; NOT ENOUGH = недостаточно"
     },
@@ -172,6 +180,7 @@
       "difficulty": "Medium",
       "focus": "Little: малое количество неисчисляемого",
       "explanation": "Little time подчёркивает малое количество времени; a little — наличие некоторого количества.",
+      "studentTip": "Little time подчёркивает малое количество времени; a little — наличие некоторого количества.",
       "page": 47,
       "source": "little / a little + неисчисляемое существительное."
     },
@@ -191,6 +200,7 @@
       "difficulty": "Medium",
       "focus": "Few: мало исчисляемых",
       "explanation": "Few buses — мало автобусов; few подчёркивает ограниченное число, a few — наличие нескольких.",
+      "studentTip": "Few buses — мало автобусов; few подчёркивает ограниченное число, a few — наличие нескольких.",
       "page": 46,
       "source": "Few — акцент на малом числе; a few — акцент на наличии нескольких предметов."
     },
@@ -210,6 +220,7 @@
       "difficulty": "Medium",
       "focus": "Too many с исчисляемым plural",
       "explanation": "Messages исчисляемое существительное во множественном числе; too many выражает нежелательный избыток.",
+      "studentTip": "Messages исчисляемое существительное во множественном числе; too many выражает нежелательный избыток.",
       "page": 57,
       "source": "I have too many bills to pay."
     },
@@ -229,6 +240,7 @@
       "difficulty": "Medium",
       "focus": "Much в отрицании с cash",
       "explanation": "Money неисчисляемое; much естественно в отрицании, а many/few/a few требуют множественного числа.",
+      "studentTip": "Money неисчисляемое; much естественно в отрицании, а many/few/a few требуют множественного числа.",
       "page": 33,
       "source": "We don’t carry much cash."
     },
@@ -248,6 +260,7 @@
       "difficulty": "Medium",
       "focus": "There was с неисчисляемым",
       "explanation": "Flour в этом значении неисчисляемое; yesterday и before we cleaned указывают на прошлое, поэтому there was.",
+      "studentTip": "Flour в этом значении неисчисляемое; yesterday и before we cleaned указывают на прошлое, поэтому there was.",
       "page": 5,
       "source": "There was some food in the freezer."
     },
@@ -267,6 +280,7 @@
       "difficulty": "Medium",
       "focus": "Bag of rice",
       "explanation": "После two упаковка bags во множественном числе; для содержимого используется of rice. Rice здесь неисчисляемое.",
+      "studentTip": "После two упаковка bags во множественном числе; для содержимого используется of rice. Rice здесь неисчисляемое.",
       "page": 10,
       "source": "a slice of cheese / a bag of rice ломтик сыра / пакет риса a jar of jam / a bar of chocolate банка варенья / плитка шоколада a roll of paper towels / a can of soda рулон бумажных полотенец / банка газировки"
     },
@@ -286,6 +300,7 @@
       "difficulty": "Medium",
       "focus": "How many + счётная упаковка",
       "explanation": "People — исчисляемое существительное во множественном числе: how many people.",
+      "studentTip": "People — исчисляемое существительное во множественном числе: how many people.",
       "page": 32,
       "source": "Мы считаем cartons, а не milk."
     },
@@ -305,6 +320,7 @@
       "difficulty": "Medium",
       "focus": "A little: наличие небольшого количества",
       "explanation": "A little milk — немного молока, акцент на его наличии. Milk здесь неисчисляемое.",
+      "studentTip": "A little milk — немного молока, акцент на его наличии. Milk здесь неисчисляемое.",
       "page": 47,
       "source": "I have a little free time."
     },
@@ -324,6 +340,7 @@
       "difficulty": "Medium",
       "focus": "Неисчисляемое furniture и единицы piece",
       "explanation": "Furniture — неисчисляемое существительное. Some new furniture подходит; отдельные предметы можно считать как pieces of furniture.",
+      "studentTip": "Furniture — неисчисляемое существительное. Some new furniture подходит; отдельные предметы можно считать как pieces of furniture.",
       "page": 4,
       "source": "three pieces of furniture"
     },
@@ -343,6 +360,7 @@
       "difficulty": "Medium",
       "focus": "Dozen после точного числа",
       "explanation": "После точного числа dozen не получает -s; eggs — множественное число, of не нужен.",
+      "studentTip": "После точного числа dozen не получает -s; eggs — множественное число, of не нужен.",
       "page": 13,
       "source": "После точного числа dozen без -s; перед eggs не ставим of."
     },
@@ -362,6 +380,7 @@
       "difficulty": "Medium",
       "focus": "Множественное число",
       "explanation": "Three packages — множественное число, right now указывает на настоящее: there are.",
+      "studentTip": "Three packages — множественное число, right now указывает на настоящее: there are.",
       "page": 5,
       "source": "There are three eggs left."
     },
@@ -381,6 +400,7 @@
       "difficulty": "Medium",
       "focus": "Some в нейтральном утверждении",
       "explanation": "Some + неисчисляемое bread передаёт неопределённое ненулевое количество в обычном утверждении.",
+      "studentTip": "Some + неисчисляемое bread передаёт неопределённое ненулевое количество в обычном утверждении.",
       "page": 22,
       "source": "some + исчисляемое во мн. числе (some eggs) или неисчисляемое (some milk)."
     },
@@ -400,6 +420,7 @@
       "difficulty": "Medium",
       "focus": "A few: несколько",
       "explanation": "A few people — несколько знакомых; a few подчёркивает их наличие.",
+      "studentTip": "A few people — несколько знакомых; a few подчёркивает их наличие.",
       "page": 46,
       "source": "I have a few bills to pay today."
     },
@@ -419,6 +440,7 @@
       "difficulty": "Medium",
       "focus": "Too much с неисчисляемым money",
       "explanation": "Salt как продукт неисчисляемое; too much salt означает чрезмерное количество соли.",
+      "studentTip": "Salt как продукт неисчисляемое; too much salt означает чрезмерное количество соли.",
       "page": 57,
       "source": "I spend too much money on clothes."
     },
@@ -438,6 +460,7 @@
       "difficulty": "Medium",
       "focus": "Вопрос Is there",
       "explanation": "Общий вопрос о наличии одного исчисляемого предмета: Is there a + существительное?",
+      "studentTip": "Общий вопрос о наличии одного исчисляемого предмета: Is there a + существительное?",
       "page": 5,
       "source": "There is a receipt on the table."
     },
@@ -457,6 +480,7 @@
       "difficulty": "Medium",
       "focus": "Pay full price",
       "explanation": "Pay full price — заплатить полную цену, без скидки. Другие варианты не обозначают это.",
+      "studentTip": "Pay full price — заплатить полную цену, без скидки. Другие варианты не обозначают это.",
       "page": 20,
       "source": "be on sale / pay full price"
     },
@@ -476,6 +500,7 @@
       "difficulty": "Medium",
       "focus": "Plenty of: достаток с запасом",
       "explanation": "Plenty of money подчёркивает достаток с запасом. Too much — нежелательный избыток, little/too little — малое или недостаточное количество.",
+      "studentTip": "Plenty of money подчёркивает достаток с запасом. Too much — нежелательный избыток, little/too little — малое или недостаточное количество.",
       "page": 56,
       "source": "plenty of + неисчисляемое: plenty of meat, plenty of time, plenty of money."
     },
@@ -495,6 +520,7 @@
       "difficulty": "Medium",
       "focus": "No + plural",
       "explanation": "No seats обозначает полное отсутствие мест. Any для нейтрального отрицания потребовало бы aren’t; some утверждает наличие.",
+      "studentTip": "No seats обозначает полное отсутствие мест. Any для нейтрального отрицания потребовало бы aren’t; some утверждает наличие.",
       "page": 24,
       "source": "There are no eggs left."
     },
@@ -514,6 +540,7 @@
       "difficulty": "Medium",
       "focus": "Отрицание there aren’t",
       "explanation": "Chairs — множественное число; стандартное отрицание: there aren’t any chairs.",
+      "studentTip": "Chairs — множественное число; стандартное отрицание: there aren’t any chairs.",
       "page": 28,
       "source": "There aren’t any eggs. / There are no eggs."
     },
@@ -533,6 +560,7 @@
       "difficulty": "Medium",
       "focus": "Set the timer",
       "explanation": "Set the timer — установить таймер. Preheat the oven означает предварительно разогреть духовку.",
+      "studentTip": "Set the timer — установить таймер. Preheat the oven означает предварительно разогреть духовку.",
       "page": 44,
       "source": "set the timer"
     },
@@ -552,6 +580,7 @@
       "difficulty": "Medium",
       "focus": "How much + uncountable",
       "explanation": "Sugar в данном контексте неисчисляемое. О количестве спрашивают how much sugar.",
+      "studentTip": "Sugar в данном контексте неисчисляемое. О количестве спрашивают how much sugar.",
       "page": 33,
       "source": "How much milk do we need?"
     },
@@ -571,6 +600,7 @@
       "difficulty": "Medium",
       "focus": "Any в значении свободного выбора",
       "explanation": "Any + существительное в единственном числе здесь означает любой из доступных вариантов.",
+      "studentTip": "Any + существительное в единственном числе здесь означает любой из доступных вариантов.",
       "page": 23,
       "source": "You can use any checkout."
     },
@@ -590,6 +620,7 @@
       "difficulty": "Medium",
       "focus": "Countability in context: порции coffee",
       "explanation": "В кафе coffees может обозначать отдельные порции кофе; three coffees to go — три кофе с собой.",
+      "studentTip": "В кафе coffees может обозначать отдельные порции кофе; three coffees to go — три кофе с собой.",
       "page": 5,
       "source": "I drink coffee every morning. / Two coffees, please."
     },
@@ -609,6 +640,7 @@
       "difficulty": "Medium",
       "focus": "Advice: отдельная единица",
       "explanation": "Advice неисчисляемое; одну единицу обозначаем a piece of advice. Само advice не получает артикль a/an или окончание -s.",
+      "studentTip": "Advice неисчисляемое; одну единицу обозначаем a piece of advice. Само advice не получает артикль a/an или окончание -s.",
       "page": 4,
       "source": "Advice, information, furniture, luggage, homework — неисчисляемые."
     }

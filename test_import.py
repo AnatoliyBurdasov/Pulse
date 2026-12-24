@@ -40,6 +40,8 @@ class ImportTest(unittest.TestCase):
             {"type":"short","prompt":"Number after two","answer":"three"},
             {"type":"open","prompt":"Describe a room.","answer":"There is a lamp."},
         ]
+        for q in questions:
+            q["studentTip"] = "This fixture tests the answer format; its key specifies the expected answer."
         work, _ = validate(document(questions), True)
         grades = [server.auto_grade(q,a) for q,a in zip(work["questions"],["is","[2,0]","True","were","[1,0]","THREE","There is a chair."])]
         self.assertEqual(grades, [1,1,1,1,1,1,None])

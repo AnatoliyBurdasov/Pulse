@@ -351,6 +351,8 @@ def import_test(raw, reviewed=False):
                 require(type(item[k]) is str, prefix + f"Поле {k} должно быть текстом.")
         require(item.get("difficulty", "Easy") in ("Easy", "Medium", "Hard"),
                 prefix + "Сложность: Easy, Medium или Hard.")
+        require(isinstance(item.get("studentTip"), str) and item["studentTip"].strip(),
+                prefix + "Добавьте studentTip — понятное объяснение правила и правильного ответа для ученика.")
         q = question(item, i)
         if kind == "blank":
             require(normalize(q["answer"]) not in set(map(normalize, q["alternatives"])),

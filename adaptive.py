@@ -161,7 +161,7 @@ def make_report(rows,profile,report_id,settings,reopened=0,extra_names=()):
         "Не повторяй исходные формулировки, делай новые естественные контексты на американском английском и проверяй каждый ключ. "
         "Не раскрывай ответ в условии, избегай двусмысленности. Верни только файл JSON в формате returnTemplate, "
         "с тем же reportId и ровно settings.count вопросов. Не добавляй имя, группу, реальные ID, status, review, grades, students, code. "
-        "Пояснение и focus нужны у каждого задания. Points — целое 1–100; difficulty — Easy, Medium, Hard. "
+        "explanation и focus нужны у каждого задания. studentTip обязателен у КАЖДОГО вопроса: простым языком объясни правило, верный ответ и типичную ошибку; не пиши общие советы вместо объяснения. Points — целое 1–100; difficulty — Easy, Medium, Hard. "
         "Тип choice: 2–8 options, answer — точный текст верного варианта; tf: options [True, False] как строки. "
         "blank: один пропуск ___, answer и необязательные alternatives; short: answer; open: answer — необязательный образец, ручная проверка. "
         "multi: 3–8 options, key — индексы правильных с нуля, минимум 2 верных и 1 неверный. "
@@ -173,7 +173,7 @@ def make_report(rows,profile,report_id,settings,reopened=0,extra_names=()):
         "Самостоятельно оцени качество формулировок; преподаватель затем подтверждает все задания в English with Antony."
       ),
       "returnTemplate":{"format":RETURN,"version":1,"reportId":report_id,"test":{"format":"pulse-test","version":1,"title":"Работа над ошибками","questions":[{
-        "type":"choice","instruction":"Выберите один правильный ответ.","prompt":"НОВАЯ формулировка задания","options":["вариант 1","вариант 2"],"answer":"вариант 1","points":1,"topic":targets[0],"difficulty":"Easy","focus":"цель","explanation":"обоснование"
+        "type":"choice","instruction":"Выберите один правильный ответ.","prompt":"НОВАЯ формулировка задания","options":["вариант 1","вариант 2"],"answer":"вариант 1","points":1,"topic":targets[0],"difficulty":"Easy","focus":"цель","explanation":"обоснование для преподавателя","studentTip":"Простыми словами: правило, почему ответ верный и в чём типичная ошибка."
       }]}}
     }
     return report,allowed,original_prompts

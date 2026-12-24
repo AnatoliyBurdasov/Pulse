@@ -139,7 +139,7 @@ class CabinetHTTP(unittest.TestCase):
         p,c=self.profile("Legacy",[sid])
         r=self.t("adaptive/export","POST",{"profileId":p["id"],"subject":"English","count":2})["report"]
         qs=[{"type":"choice","prompt":f"New example {i}","options":["yes","no"],"answer":"yes","points":1,
-             "topic":r["targetTopics"][0],"difficulty":"Easy","focus":"Some","explanation":"A sample."} for i in range(2)]
+             "topic":r["targetTopics"][0],"difficulty":"Easy","focus":"Some","explanation":"A sample.","studentTip":"This question uses some for an unspecified quantity."} for i in range(2)]
         task={"format":"pulse-adaptive-task","version":1,"reportId":r["reportId"],"test":{"format":"pulse-test","version":1,"title":"Practice","questions":qs}}
         result=self.t("adaptive/import","POST",{"profileId":p["id"],"text":json.dumps(task)})
         assigned=self.t("assignments/"+p["id"])["works"]

@@ -31,6 +31,7 @@ def example(prompt="There ___ two cats in the garden.", options=("is", "are", "h
         points=1,
         instruction="Выберите один правильный ответ.",
         explanation="Two cats requires the plural form.",
+        studentTip="Two cats means more than one cat, so use there are instead of there is.",
         topic="There is / There are",
         source="There are two cats in the garden.",
         page=1,
@@ -139,6 +140,7 @@ class Pipeline(unittest.TestCase):
         q.update(
             source="PRIVATE_QUOTE",
             explanation="PRIVATE_RATIONALE",
+            studentTip="PRIVATE_LEARNER_HINT",
             topic="PRIVATE_TOPIC",
             alternatives=["PRIVATE_ALTERNATIVE"],
         )

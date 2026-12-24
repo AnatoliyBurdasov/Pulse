@@ -275,7 +275,7 @@ def audit_request(d, think, q, passage, previous):
 grammar: reconstructed answer is grammatical (articles, number, agreement, tense), or a false statement is deliberately false.
 context: self-contained, unambiguous, all keys including alternatives correct.
 distractors: each distractor is a plausible learner error and wrong here. If none, true.
-rationale: teacher explanation is factually correct and explains this exact answer and polarity.
+rationale: both the studentTip learner explanation and the teacher explanation must be factually correct and explain this exact answer and polarity. studentTip must explain the rule in simple language, why the key works and a typical mistake, rather than generic advice to compare answers.
 level: suitable for requested CEFR and age. source: tests the assigned topic and only material taught in passage, allowing new examples.
 distinct: tests a different objective from earlier items, not just replacing a noun.
 alignment: the actual operation needed to solve the item tests the assigned skill; a word simply appearing in the sentence does NOT count. Read the completed sentence, key and instruction together. For example, an is/are gap does NOT test of, some/any/no, prepositions, or how many/much. Reject contradictory instructions and any explanation misclassifying a count noun.
@@ -710,6 +710,7 @@ def article_repair(d, slot, block, level, prior):
             answer=a,
             source=quote,
             explanation=why,
+            studentTip=why,
             points=1,
             options=[],
             alternatives=[],

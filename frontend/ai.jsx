@@ -358,7 +358,7 @@ export default function AI({ apply, preview }) {
                 {select("language", "Язык инструкций", { Russian: "Русский", English: "Английский" })}
               </div>
               <div className="pair">
-                {select("explanationLanguage", "Объяснения для преподавателя", {
+                {select("explanationLanguage", "Язык объяснений для преподавателя и ученика", {
                   Russian: "Русский",
                   English: "Английский",
                 })}

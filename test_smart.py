@@ -85,7 +85,7 @@ class SmartHTTP(unittest.TestCase):
         q=server.question({"type":"short","prompt":"Write something.","answer":"a book","grading":{"mode":"manual"}},1)
         self.assertIsNone(server.auto_grade(q,"a book"))
         spec,_=server.import_test(json.dumps({"format":"pulse-test","version":1,"title":"Smart","questions":[
-            {"type":"short","prompt":"Translation","answer":"a book","alternatives":["one book"],"grading":{"mode":"intelligent","criteria":"Use an article."}}]}))
+            {"type":"short","prompt":"Translation","answer":"a book","studentTip":"Book is countable and singular, so use the article a.","alternatives":["one book"],"grading":{"mode":"intelligent","criteria":"Use an article."}}]}))
         self.assertEqual(spec["questions"][0]["grading"]["mode"],"intelligent")
 
 class SmartAPI(unittest.TestCase):

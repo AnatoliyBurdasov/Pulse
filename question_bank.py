@@ -18,7 +18,7 @@ def levels(title):
 
 def identity(q):
     # Include actual keys and grading rules. Never merge incompatible solutions.
-    core={k:v for k,v in q.items() if k not in ("topic","difficulty","page","source","explanation","review")}
+    core={k:v for k,v in q.items() if k not in ("topic","difficulty","page","source","explanation","studentTip","review")}
     if q["type"] in ("choice","multi","match"):
         options=core["options"]
         if "key" in q:
@@ -119,7 +119,7 @@ def route(db,data,require,text,question,work_spec,create_work):
     elif action=="add":
         raw=data.get("q")
         require(isinstance(raw,dict) and raw.get("type") in ("short","blank","choice","tf","open","correction"))
-        raw={k:v for k,v in raw.items() if k in ("type","prompt","options","answer","points","topic","difficulty","explanation","alternatives")}
+        raw={k:v for k,v in raw.items() if k in ("type","prompt","options","answer","points","topic","difficulty","explanation","studentTip","alternatives")}
         q=question(raw,1)
         level=data.get("level")
         require(level in (*LEVELS,""))

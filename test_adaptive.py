@@ -19,7 +19,7 @@ class AdaptiveHTTP(KHTTP.KnowledgeHTTP):
         return self.t("adaptive/export","POST",dict(profileId=p["id"],subject="English",count=2,**params))["report"]
     def fixture_task(self,r,n=2):
         q=lambda i:dict(type="choice",prompt=f"There is a new lamp {i} ___ the room.",options=["in","at","on"],answer="in",
-            points=1,topic=r["targetTopics"][0],difficulty="Easy",focus="Place",explanation="The location is inside a room.")
+            points=1,topic=r["targetTopics"][0],difficulty="Easy",focus="Place",explanation="The location is inside a room.",studentTip="Use in for a location inside a room.")
         return {"format":"pulse-adaptive-task","version":1,"reportId":r["reportId"],"test":{"format":"pulse-test","version":1,"title":"Practice","questions":[q(i) for i in range(n)]}}
     def imp(self,p,v,preview=True,wanted=200):
         return self.t("adaptive/import-preview" if preview else "adaptive/import","POST",{"profileId":p["id"],"text":json.dumps(v,ensure_ascii=False)},wanted)

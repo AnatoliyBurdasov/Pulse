@@ -89,7 +89,9 @@ class HTTP(unittest.TestCase):
                     raw=res.read();self.assertEqual(res.status,expected,raw[:500]);return json.loads(raw)
             def imp(title,qs,group="Adults A2",reviewed=True):
                 # Import deliberately ignores any review state from the caller.
-                for x in qs:x.pop("review",None)
+                for x in qs:
+                    x.pop("review",None)
+                    x.setdefault("studentTip","This fixture checks remediation using the supplied answer key.")
                 spec={"format":"pulse-test","version":1,"title":title,"group":group,"subject":"English","questions":qs,"showResults":False}
                 return req("/api/works/import","POST",{"text":json.dumps(spec),"reviewed":reviewed})["id"]
             try:

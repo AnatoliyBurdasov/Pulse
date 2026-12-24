@@ -1,6 +1,7 @@
 # Allow-list: only program code goes into Git. Pupil data, keys and backups never do.
 /*
 !/.gitignore
+!/AGENTS.md
 !/*.py
 !/*.command
 !/Start.bat

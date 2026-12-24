@@ -54,6 +54,7 @@ class AnalyticsHTTP(unittest.TestCase):
                      "points":1,"topic":"There is" if i<3 else "Some / Any" if i<6 else ""}
                     for i in range(7)]
                 qs[5]={"type":"open","prompt":"Write a sentence","points":2,"topic":"Some / Any"}
+                for q in qs:q["studentTip"]="This fixture checks analytics, using the question key as its expected answer."
                 spec={"format":"pulse-test","version":1,"title":"Analytics example","subject":"English","questions":qs}
                 # Work created as in Stage 2.2 and then published explicitly.
                 wid=req("/api/works/import","POST",{"text":json.dumps(spec),"reviewed":True})["id"]
