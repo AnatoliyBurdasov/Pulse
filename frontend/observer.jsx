@@ -75,7 +75,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
           cfg.copy?"Копирование заданий отключено.":"",cfg.paste?"Вставка ответов отключена.":"",supports?"Будет запрошен полный экран. Выход фиксируется.":"",cfg.shuffle?"Порядок заданий индивидуальный.":""].filter(Boolean).join(" "),
           controlled?"Закрыть и начать":"Закрыть","Баллы за эти события не снижаются.");
      }else if(warning){
-       modal(warning.head,warning.text,"Закрыть");
+       modal(warning.head,warning.text,"Закрыть",exam&&warning.kind==="away"?"Предупреждение "+Math.min(3,state.cycle||1)+" из 3":"");
      }else if(dlg.open)dlg.close();
    }
    btn.onclick=()=>{if(!state.paused){

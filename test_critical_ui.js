@@ -260,7 +260,7 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen, atte
     sent, store, view, listeners, draw, timers: () => timers, document,
     offline: (v) => { offline = v; },
     get refreshed() { return refreshed; },
-    dialog, title: () => inside("h2").textContent, info: () => inside("p").textContent, button: () => inside("button"),
+    dialog, title: () => inside("h2").textContent, info: () => inside("p").textContent, note: () => inside("small").textContent, button: () => inside("button"),
     runTimers(delay = 0) { const due=timers.filter(t=>t.delay===delay);timers=timers.filter(t=>t.delay!==delay);due.forEach(t=>t.fn()); },
     warningState: () => JSON.parse([...store.map].find(([k])=>k.startsWith("pulse-warnings-"))?.[1]||"null"),
     fire: (n, e) => listeners[n] && listeners[n](e),
@@ -431,6 +431,34 @@ for (const bundle of ["app", "pupil"]) {
     assert.equal(c.warningState().count,2);assert.ok(c.warningState().last.away>=0);assert.match(c.title(),/Опять\?/);
     c.fire("beforeprint");c.fire("afterprint");c.runTimers();
     assert.equal(c.warningState().count,3);assert.ok(c.warningState().last.print>=0);assert.equal(c.sent.length,0);c.done();
+  });
+
+  test(bundle + ": exam departure hint uses server cycle, keeps jokes and yields to pause", async () => {
+    let cycle=0,seq=0;
+    const c=controlled(bundle,{mode:"exam",respond:body=>{
+      const hidden=body.controlEvent.kind==="hidden";
+      if(hidden)cycle++;
+      return {controlState:{paused:cycle>=3,seq:++seq,cycle,exits:cycle,out:hidden?1:0}};
+    }});
+    c.button().onclick();c.fire("copy",gesture());c.runTimers();await L.tick();
+    assert.equal(c.note(),"");c.button().onclick();
+    for(const n of [1,2]){
+      c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+      assert.equal(c.note(),"Предупреждение "+n+" из 3");
+      assert.ok(c.warningState().last.away>=0);
+      assert.equal(c.warningState().count,n+1,"local joke count differs from server cycle");
+      assert.match(c.title(),n===1?/Опять\?/:/начинает подозревать/);
+      c.button().onclick();
+    }
+    c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+    assert.equal(c.title(),"Тест на паузе");assert.equal(c.button().hidden,true);
+    assert.doesNotMatch(c.note(),/Предупреждение/);c.done();
+  });
+
+  for(const mode of ["free","watch"])test(bundle+": departure in "+mode+" has no exam counter",async()=>{
+    const c=controlled(bundle,{mode});c.button().onclick();
+    c.hide(true);await L.tick();c.hide(false);await L.tick();c.runTimers();
+    assert.ok(c.warningState().last.away>=0);assert.equal(c.note(),"");c.done();
   });
 }
 
