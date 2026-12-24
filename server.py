@@ -242,6 +242,8 @@ def question(value, number):
     ):
         if value.get(k):
             q[k] = text(value[k], limit, k, multiline=True)
+    if "studentTip" in value:
+        q["studentTip"] = text(value["studentTip"], 1400, "Объяснение для ученика", required=False, multiline=True)
     review = value.get("review")
     if review is not None:
         require(
@@ -330,7 +332,7 @@ def import_test(raw, reviewed=False):
     clean = []
     warnings = []
     seen = set()
-    common = {"type", "prompt", "points", "page", "instruction", "topic", "difficulty", "explanation", "source", "focus"}
+    common = {"type", "prompt", "points", "page", "instruction", "topic", "difficulty", "explanation", "studentTip", "source", "focus"}
     fields = {
         "choice": {"options", "answer"}, "tf": {"options", "answer"},
         "short": {"answer", "alternatives", "grading"}, "open": {"answer", "grading"}, "blank": {"answer", "alternatives", "grading"},
@@ -344,7 +346,7 @@ def import_test(raw, reviewed=False):
         require(type(kind) is str and kind in fields, prefix + "Неизвестный тип задания.")
         extra = set(item) - common - fields[kind]
         require(not extra, prefix + "Неизвестные или лишние поля: " + ", ".join(sorted(extra))[:200])
-        for k in ("instruction", "topic", "difficulty", "explanation", "source", "focus"):
+        for k in ("instruction", "topic", "difficulty", "explanation", "studentTip", "source", "focus"):
             if k in item:
                 require(type(item[k]) is str, prefix + f"Поле {k} должно быть текстом.")
         require(item.get("difficulty", "Easy") in ("Easy", "Medium", "Hard"),
@@ -1024,11 +1026,14 @@ _STUDENT_NOTES = {
 }
 
 def released_question(q):
-    item = {k:v for k,v in q.items() if k not in ("explanation","source","topic","page","review","grading")}
-    # A new question can explicitly opt in with one public line.
+    item = {k:v for k,v in q.items() if k not in ("explanation","studentTip","source","topic","page","review","grading")}
+    # Public explanations are separate from the teacher's private notes. An
+    # explicit empty value also lets the teacher clear a legacy/public hint.
     note = (q.get("explanation") or "").strip()
     prefix = "Для ученика:"
-    if note.startswith(prefix):
+    if "studentTip" in q:
+        tip = q["studentTip"].strip()
+    elif note.startswith(prefix):
         tip = note.splitlines()[0][len(prefix):].strip()
     else:
         key = digest(encode([q.get(k) for k in ("type","prompt","left","options","key","answer","gaps")]))
@@ -1659,7 +1664,8 @@ class Handler(BaseHTTPRequestHandler):
                         spec["practiceEnabled"]=work["practiceEnabled"]
                     if work["students"]:
                         require(
-                            spec["questions"] == work["questions"],
+                            [{k:v for k,v in q.items() if k != "studentTip"} for q in spec["questions"]]
+                            == [{k:v for k,v in q.items() if k != "studentTip"} for q in work["questions"]],
                             "Уже есть участники. Создайте копию, чтобы изменить вопросы.",
                             409,
                         )
