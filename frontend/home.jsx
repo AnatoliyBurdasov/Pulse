@@ -1,3 +1,4 @@
+import { dateLabel, participationRange } from "./participation"
 import { complete } from "./formats"
 import React, { useState } from "react"
 import {
@@ -28,6 +29,7 @@ import {
 } from "lucide-react"
 import {
   api,
+  Modal,
   go,
   questionsN,
   studentsN,
@@ -169,7 +171,10 @@ export function WorkMenu({ w, act }) {
   )
 }
 function Card({ w, act }) {
-  const n = w.students.length,
+  const [participantsOpen, setParticipantsOpen] = useState(false)
+  const people = w.participation?.participants || w.students.map(s => ({ ...s, submitted: !!s.submittedAt }))
+  const dates = w.participation?.dates || w.students.map(s => s.startedAt)
+  const n = people.length,
     draft = w.status === "draft",
     path = (draft ? "/edit/" : "/work/") + w.id
   return (
@@ -211,6 +216,22 @@ function Card({ w, act }) {
           ))}
         </select>
       </div>
+      <div className="card-participation">
+        {n ? <>
+          <div className="card-held-date"><Clock3 size={15} aria-hidden="true" /><span>Проводилась: {participationRange(dates)}</span></div>
+          <button className="card-people" aria-label={"Участники работы «" + w.title + "»"} onClick={() => setParticipantsOpen(true)}>
+            <span className="card-people-names">{people.slice(0, 3).map(s => <span key={s.id} title={s.name}>{s.name}</span>)}</span>
+            <span className="card-people-more">{n > 3 ? "+ ещё " + (n - 3) : "Список участников"}</span>
+          </button>
+        </> : <p className="muted">Ещё не проходили</p>}
+      </div>
+      {participantsOpen && <Modal title={"Участники: " + w.title} close={() => setParticipantsOpen(false)} cls="card-participants-dialog">
+        <ul className="card-participants-list">{people.map(s => <li key={s.id}>
+          <strong>{s.name}</strong>
+          <span>{dateLabel(s.startedAt)} · {s.submitted ? "Сдал" : "Ещё выполняет"}</span>
+        </li>)}</ul>
+        <button className="btn secondary" onClick={() => setParticipantsOpen(false)}>Закрыть</button>
+      </Modal>}
       <div className="row spread card-bottom">
         {draft ? (
           <span className="row muted">
@@ -221,7 +242,7 @@ function Card({ w, act }) {
           <span className="row muted">
             {n > 0 ? (
               <span className="avatars">
-                {w.students.slice(0, 3).map((s) => (
+                {people.slice(0, 3).map((s) => (
                   <Avatar key={s.id} name={s.name} />
                 ))}
               </span>

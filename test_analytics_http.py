@@ -84,7 +84,9 @@ class AnalyticsHTTP(unittest.TestCase):
                     self.assertTrue(req(p,parse=False))
                 self.assertIn(b"/analytics.html?work=",req("/app.js",parse=False))
                 self.assertEqual(req("/api/works/"+wid),final)
-                for old in before["works"]:self.assertEqual(req("/api/works/"+old["id"]),old)
+                for old in before["works"]:
+                    # Participation is derived teacher-list metadata, not stored work data.
+                    self.assertEqual(req("/api/works/"+old["id"]),{k:v for k,v in old.items() if k!="participation"})
             finally:
                 proc.terminate()
                 try:proc.wait(timeout=4)
