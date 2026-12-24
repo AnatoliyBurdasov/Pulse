@@ -4,6 +4,9 @@ import binascii
 import os
 from pathlib import Path
 import subprocess
+import threading
+
+SAVE_LOCK = threading.Lock()
 
 LIMIT = 10 * 1024 * 1024
 COUNT = 20
@@ -94,8 +97,8 @@ def compress(source, target):
     return False
 
 
-def save(data_dir, wid, encoded):
-    """Adds one more recording after the existing ones."""
+def save(data_dir, wid, encoded, number=None):
+    """Add a recording after existing ones, or to a named empty script slot."""
     try:
         raw = base64.b64decode(encoded, validate=True) if isinstance(encoded, str) else b""
     except (binascii.Error, ValueError):
@@ -108,7 +111,6 @@ def save(data_dir, wid, encoded):
     found = files(data_dir, wid)
     if len(found) >= COUNT:
         raise AudioError(f"В одной работе может быть не больше {COUNT} записей.", 409)
-    number = max(found, default=0) + 1
     folder = Path(data_dir) / "audio"
     folder.mkdir(mode=0o700, exist_ok=True)
     # A name of its own, so that two uploads at once cannot overwrite each other.
@@ -117,14 +119,25 @@ def save(data_dir, wid, encoded):
         out.write(raw)
     small = temp.with_suffix(".small")
     smaller = compress(temp, small)
-    # Choose the number after the slow part: another upload may have finished meanwhile.
-    number = max(files(data_dir, wid), default=0) + 1
-    if not smaller:
-        os.replace(temp, folder / f"{wid}.{number}.{ext}")
-        return {"ok": True, "number": number, "size": len(raw), "original": len(raw)}
-    originals = Path(data_dir) / "audio_original"
-    originals.mkdir(mode=0o700, exist_ok=True)
-    os.replace(temp, originals / f"{wid}.{number}.{ext}")
-    size = small.stat().st_size
-    os.replace(small, folder / f"{wid}.{number}.m4a")
-    return {"ok": True, "number": number, "size": size, "original": len(raw)}
+    try:
+        with SAVE_LOCK:
+            found = files(data_dir, wid)
+            if len(found) >= COUNT:
+                raise AudioError(f"В одной работе может быть не больше {COUNT} записей.", 409)
+            number = number if number is not None else max(found, default=0) + 1
+            if type(number) is not int or not 1 <= number <= 999999:
+                raise AudioError("Номер записи: целое число от 1 до 999999.")
+            if number in found:
+                raise AudioError("Запись с таким номером уже есть. Сначала уберите её.", 409)
+            if not smaller:
+                os.replace(temp, folder / f"{wid}.{number}.{ext}")
+                return {"ok": True, "number": number, "size": len(raw), "original": len(raw)}
+            originals = Path(data_dir) / "audio_original"
+            originals.mkdir(mode=0o700, exist_ok=True)
+            os.replace(temp, originals / f"{wid}.{number}.{ext}")
+            size = small.stat().st_size
+            os.replace(small, folder / f"{wid}.{number}.m4a")
+            return {"ok": True, "number": number, "size": size, "original": len(raw)}
+    finally:
+        temp.unlink(missing_ok=True)
+        small.unlink(missing_ok=True)

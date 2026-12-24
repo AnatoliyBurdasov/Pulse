@@ -423,8 +423,8 @@ function Dashboard({ route, session, login }) {
       return
     }
     if (action === "copy") {
-      const { title, group, subject, color, questions, showResults, kind } = w
-      setSeed({ title: (title + " (копия)").slice(0, 160), group, subject, color, questions, showResults, kind })
+      const { title, group, subject, color, questions, showResults, kind, audioScripts } = w
+      setSeed({ title: (title + " (копия)").slice(0, 160), group, subject, color, questions, showResults, kind, ...(audioScripts ? { audioScripts } : {}) })
       setModal(null)
       go("/new")
       return

@@ -591,6 +591,7 @@ function Form({ original, seed, act }) {
         status,
         control,
         kind,
+        ...(!w.id && w.audioScripts ? { audioScripts: w.audioScripts } : {}),
       })
       dirty.current = false
       go(status === "draft" ? "/" : "/work/" + res.id)
@@ -622,6 +623,7 @@ function Form({ original, seed, act }) {
           Просмотр
         </button>
       </div>
+      {w.audioScripts?.length > 0 && <p className="notice">Скриптов добавлено: {w.audioScripts.length}. <a href="/audio.html">Открыть аудирование</a></p>}
       <div className="edit-layout">
         <aside className="surface pad stack edit-aside">
           <h3>Параметры работы</h3>
