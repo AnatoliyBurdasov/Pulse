@@ -245,6 +245,9 @@ def question(value, number):
             q[k] = text(value[k], limit, k, multiline=True)
     if "studentTip" in value:
         q["studentTip"] = text(value["studentTip"], 1400, "Объяснение для ученика", required=False, multiline=True)
+    if "evidence" in value:
+        try: q["evidence"] = audio_scripts.validate_evidence(value["evidence"])
+        except audio_scripts.ScriptError as exc: raise Problem(prefix + str(exc)) from None
     review = value.get("review")
     if review is not None:
         require(
@@ -347,7 +350,7 @@ def import_test(raw, reviewed=False):
     clean = []
     warnings = []
     seen = set()
-    common = {"type", "prompt", "points", "page", "instruction", "topic", "difficulty", "explanation", "studentTip", "source", "focus"}
+    common = {"type", "prompt", "points", "page", "instruction", "topic", "difficulty", "explanation", "studentTip", "source", "focus", "evidence"}
     fields = {
         "choice": {"options", "answer"}, "tf": {"options", "answer"},
         "short": {"answer", "alternatives", "grading"}, "open": {"answer", "grading"}, "blank": {"answer", "alternatives", "grading"},
@@ -391,7 +394,7 @@ def import_test(raw, reviewed=False):
         "status": "draft",
         **script_fields(data, imported=True),
     })
-    return spec, warnings
+    return spec, warnings + audio_scripts.evidence_warnings(spec)
 
 
 def normalize(value):
@@ -1088,7 +1091,7 @@ _STUDENT_NOTES = {
 }
 
 def released_question(q):
-    item = {k:v for k,v in q.items() if k not in ("explanation","studentTip","source","topic","page","review","grading")}
+    item = {k:v for k,v in q.items() if k not in ("explanation","studentTip","source","topic","page","review","grading","evidence")}
     # Public explanations are separate from the teacher's private notes. An
     # explicit empty value also lets the teacher clear a legacy/public hint.
     note = (q.get("explanation") or "").strip()
@@ -1123,7 +1126,7 @@ def student_view(work, student, db=None):
         revealed = details["showResults"] and student["submittedAt"]
         if revealed:
             if work.get("audioScriptsOpen") and work.get("audioScripts"):
-                details["audioScripts"] = work["audioScripts"]
+                details["audioScripts"] = [{k:v for k,v in entry.items() if k != "hideWords"} for entry in work["audioScripts"]]
             if work.get("practiceEnabled") is False:
                 details["practiceEnabled"]=False
             details["questions"] = [
@@ -1692,6 +1695,37 @@ class Handler(BaseHTTPRequestHandler):
         if path[0] == "works" and len(path) >= 2:
             wid = path[1]
             work = work_by_id(db, wid)
+            if len(path) == 3 and path[2] == "listening-review" and method == "PATCH":
+                require(not work.get("demo"), "Выберите свою работу.", 404)
+                stored = json.loads(db.execute("SELECT spec FROM works WHERE id=?", (wid,)).fetchone()[0])
+                # Metadata-only operation; never replace questions or touch student rows.
+                if set(data) == {"text"}:
+                    incoming, _ = import_test(data["text"], reviewed=True)
+                    old_questions = stored["questions"]
+                    require(len(incoming["questions"]) == len(old_questions), "Число вопросов отличается.")
+                    def identity(q):
+                        return {k:q.get(k) for k in ("type","prompt","instruction","options","answer","left","key","gaps","points")}
+                    require(all(identity(a)==identity(b) for a,b in zip(old_questions,incoming["questions"])), "Вопросы, порядок, ключи или баллы отличаются. Выберите JSON этой работы.")
+                    old_scripts = {s["number"]:s for s in stored.get("audioScripts",[])}
+                    for entry in incoming.get("audioScripts",[]):
+                        require(entry["number"] in old_scripts and old_scripts[entry["number"]]["text"]==entry["text"], "Номер или текст скрипта отличается. Данные не изменены.")
+                        if "hideWords" in entry:
+                            old_scripts[entry["number"]]["hideWords"] = entry["hideWords"]
+                    for existing, new in zip(old_questions,incoming["questions"]):
+                        if "evidence" in new:
+                            existing["evidence"] = new["evidence"]
+                else:
+                    require(set(data)=={"questionIndex","evidence"}, "Нужны номер вопроса и evidence.")
+                    index = data["questionIndex"]
+                    require(type(index) is int and 0 <= index < len(stored["questions"]), "Неверный номер вопроса.")
+                    if data["evidence"] is None:
+                        stored["questions"][index].pop("evidence",None)
+                    else:
+                        try: stored["questions"][index]["evidence"] = audio_scripts.validate_evidence(data["evidence"])
+                        except audio_scripts.ScriptError as exc: raise Problem(str(exc)) from None
+                warnings = audio_scripts.evidence_warnings(stored)
+                db.execute("UPDATE works SET spec=? WHERE id=?", (encode(stored),wid))
+                return {"ok":True,"warnings":warnings}
             if len(path) == 3 and path[2] == "audio-scripts":
                 require(not work.get("demo"), "Выберите свою работу.", 404)
                 if method == "GET":
@@ -1704,7 +1738,7 @@ class Handler(BaseHTTPRequestHandler):
                     stored["audioScriptsOpen"] = data["open"]
                 else:
                     require(set(data) == {"number"} if method == "DELETE" else
-                            set(data) in ({"number", "text"}, {"number", "vocabulary"}, {"number", "text", "vocabulary"}),
+                            ("number" in data and set(data) <= {"number","text","vocabulary","hideWords"} and len(data)>1),
                             "Нужны номер записи и текст или словарь.")
                     number = data.get("number")
                     require(type(number) is int and 0 <= number <= audio_scripts.MAX_NUMBER, "Неверный номер записи.")
@@ -1713,6 +1747,11 @@ class Handler(BaseHTTPRequestHandler):
                     if method == "PATCH":
                         require(previous is not None or "text" in data, "Сначала добавьте скрипт.")
                         scripts.append({**(previous or {}), **data})
+                        if previous and "text" in data and data["text"] != previous["text"]:
+                            for q in stored["questions"]:
+                                e=q.get("evidence")
+                                if e and e["audioScriptNumber"]==number:
+                                    e.pop("occurrence",None)
                     stored["audioScripts"] = script_fields({"audioScripts": scripts})["audioScripts"]
                     if not scripts:
                         stored["audioScriptsOpen"] = False
@@ -1752,9 +1791,7 @@ class Handler(BaseHTTPRequestHandler):
                     if isinstance(changes.get("audioScripts"), list):
                         prior = {entry["number"]: entry for entry in work.get("audioScripts", [])}
                         changes["audioScripts"] = [
-                            {**({"vocabulary": prior[entry["number"]]["vocabulary"]}
-                                if isinstance(entry, dict) and type(entry.get("number")) is int
-                                and "vocabulary" in prior.get(entry["number"], {}) else {}), **entry}
+                            {**{k:v for k,v in prior.get(entry.get("number") if type(entry.get("number")) is int else None,{}).items() if k in ("vocabulary","hideWords")}, **entry}
                             if isinstance(entry, dict) else entry
                             for entry in changes["audioScripts"]
                         ]
@@ -1766,8 +1803,8 @@ class Handler(BaseHTTPRequestHandler):
                         spec["practiceEnabled"]=work["practiceEnabled"]
                     if work["students"]:
                         require(
-                            [{k:v for k,v in q.items() if k != "studentTip"} for q in spec["questions"]]
-                            == [{k:v for k,v in q.items() if k != "studentTip"} for q in work["questions"]],
+                            [{k:v for k,v in q.items() if k not in ("studentTip","evidence")} for q in spec["questions"]]
+                            == [{k:v for k,v in q.items() if k not in ("studentTip","evidence")} for q in work["questions"]],
                             "Уже есть участники. Создайте копию, чтобы изменить вопросы.",
                             409,
                         )

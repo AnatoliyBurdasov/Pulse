@@ -2464,3 +2464,14 @@ tbody tr:hover td {
 .pulse-vocab-pop {position:fixed;z-index:10000;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 24px));box-sizing:border-box;padding:16px;background:#fff;color:#17233b;border:1px solid #b8c8dd;border-radius:14px;box-shadow:0 6px 32px #15283b38;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
 .pulse-vocab-pop .row{flex-wrap:wrap}.pulse-vocab-pop p{margin:8px 0 12px}.pulse-vocab-editor textarea{width:100%;font-family:monospace;box-sizing:border-box}
 @media (max-width:600px){.pulse-vocab-pop .btn{width:100%;min-height:44px}.pulse-vocab-pop .text-btn{min-height:44px}.pulse-vocab-text{line-height:1.9}.pulse-vocab-editor .row{flex-wrap:wrap}}
+/* Listening review: keep the translation next to its anchor, inside the viewport. */
+.pulse-vocab-pop {bottom:auto;transform:none;width:min(320px,calc(100vw - 40px));max-height:40vh}
+.listening-controls audio{width:100%;min-width:0}
+.listening-buttons,.review-actions{flex-wrap:wrap;gap:6px}
+.listening-buttons .btn{font-size:13px;padding:6px 10px;min-height:32px}
+.listening-buttons [aria-pressed=true],.review-actions [aria-pressed=true]{outline:2px solid #4786dd;outline-offset:-2px}
+.review-evidence{background:#ffdf70;color:#17233b;border-radius:3px}
+.review-hidden{background:#e1e9f9!important;color:#345b9d!important;min-width:3em}
+.audio-review .pulse-vocab-pop{width:min(320px,calc(100vw - 56px))}
+.review-questions select,.review-questions textarea{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:600px){.review-actions .btn,.listening-buttons .btn{font-size:12px;min-height:40px}.audio-review .pulse-vocab-pop{max-height:35vh}}

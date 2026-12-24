@@ -32,3 +32,11 @@ test('merged scripts retain exact text and follow recording offsets',()=>{
  assert.deepStrictEqual(pending.audioScripts,merged.audioScripts);
  assert.throws(()=>combine([a,b],[1,0],'Partial'),/добавьте все записи/);
 });
+
+{
+ const {combine}=require("./public/batch.js");
+ const part={questions:[{prompt:"x",evidence:{audioScriptNumber:1,phrase:"hello",occurrence:1}}],audioScripts:[{number:1,text:"hello hello",hideWords:{verbs:[],keywords:["hello"]}}]};
+ const work=combine([part,part],[1,1],"Review");
+ require("node:assert/strict").equal(work.questions[1].evidence.audioScriptNumber,2);
+ require("node:assert/strict").deepEqual(work.audioScripts[1].hideWords,part.audioScripts[0].hideWords);
+}
