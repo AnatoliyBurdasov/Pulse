@@ -1,3 +1,4 @@
+import { ListeningPlayer } from "./listening-player.jsx"
 import { VocabularyText } from "./vocabulary.jsx"
 import { complete, solution, readable } from "./formats"
 import React, { useEffect, useRef, useState } from "react"
@@ -680,7 +681,7 @@ function Listening({ endpoint, number, title }) {
     <section className="surface pad stack stu-audio">
       <h3>{title}</h3>
       {url ? (
-        <audio controls controlsList="nodownload" src={url} style={{ width: "100%" }} />
+        <ListeningPlayer src={url} label={title} student/>
       ) : (
         <button type="button" className="btn primary" disabled={state === "load"} onClick={load}>
           {state === "load" ? "Загружаю запись…" : "Загрузить запись"}

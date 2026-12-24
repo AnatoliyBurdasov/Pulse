@@ -29,7 +29,7 @@
       scripts.push(...entries.map(s => ({ ...s, number: s.number + offset })));
       const label = !n ? "" : n === 1 ? "Recording " + next + "." : "Recordings " + next + "\u2013" + (next + n - 1) + ".";
       next += n;
-      return doc.questions.map((q) => (label ? { ...q, instruction: (label + " " + (q.instruction || "")).trim() } : q));
+      return doc.questions.map((q) => ({ ...q, ...(label ? { instruction: (label + " " + (q.instruction || "")).trim() } : {}), ...(q.evidence ? { evidence: { ...q.evidence, audioScriptNumber: q.evidence.audioScriptNumber + offset } } : {}) }));
     });
     return { ...docs[0], title, showResults: docs.every((d) => d.showResults !== false), questions,
       ...(scripts.length ? { audioScripts: scripts } : {}) };

@@ -1,9 +1,28 @@
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { analyzeVocabulary, normalize } from "./vocabulary.js"
 
-export function VocabularyText({script, className=""}) {
+export function VocabularyText({script, className="",hideMode="",hideTerms=[],evidenceRange=null}) {
   const dictionaryKey=JSON.stringify(script.vocabulary || [])
-  const analysis = useMemo(()=>analyzeVocabulary(script.text,JSON.parse(dictionaryKey)),[script.text,dictionaryKey])
+  const hideKey=JSON.stringify(hideTerms)
+  const analysis = useMemo(()=>{
+    const entries=JSON.parse(dictionaryKey), known=new Set(entries.map(e=>normalize(e.term)))
+    return analyzeVocabulary(script.text,[...entries,...JSON.parse(hideKey).filter(term=>!known.has(normalize(term))).map(term=>({term,translation:""}))])
+  },[script.text,dictionaryKey,hideKey])
+  const [hidden,setHidden]=useState(new Set()), [shown,setShown]=useState(new Set())
+  const root=useRef(null), pop=useRef(null), anchor=useRef(null)
+  const [pos,setPos]=useState({left:0,top:0})
+  useEffect(()=>{setHidden(new Set());setShown(new Set());setSelected(null)},[hideMode,script.text,hideKey])
+  let cursor=0,wordCount=0
+  const ranges=analysis.chunks.map(chunk=>{const start=cursor;cursor+=chunk.text.length;const from=wordCount; if(chunk.word)wordCount+=chunk.text.split(/\s+/).length;return {start,end:cursor,from,to:wordCount}})
+  const keys=new Set(hideTerms.map(normalize))
+  const isHidden=(chunk,i)=>!shown.has(i)&&(hideMode==="manual"?hidden.has(i):hideMode==="fifth"?chunk.word&&Math.floor(ranges[i].to/5)>Math.floor(ranges[i].from/5):hideMode==="keywords"?chunk.word&&[...keys].some(k=>(" "+normalize(chunk.text)+" ").includes(" "+k+" ")):false)
+  const highlight=(chunk,i)=>{
+    if(!evidenceRange)return chunk.text
+    const {start,end}=ranges[i],a=Math.max(start,evidenceRange[0]),b=Math.min(end,evidenceRange[1])
+    if(a>=b)return chunk.text
+    return <>{chunk.text.slice(0,a-start)}<mark className="review-evidence">{chunk.text.slice(a-start,b-start)}</mark>{chunk.text.slice(b-start)}</>
+  }
+  useEffect(()=>{root.current?.querySelector?.("mark.review-evidence")?.scrollIntoView?.({block:"nearest"})},[evidenceRange?.[0],evidenceRange?.[1]])
   const [selected,setSelected]=useState(null), [speechError,setSpeechError]=useState("")
   const selection = selected && analysis.chunks[selected.index]
   useEffect(()=>{window.speechSynthesis?.getVoices()},[])
@@ -13,6 +32,17 @@ export function VocabularyText({script, className=""}) {
     const close=e=>{if(e.key==="Escape")setSelected(null)}
     document.addEventListener("keydown",close)
     return ()=>document.removeEventListener("keydown",close)
+  },[selection])
+  useEffect(()=>{
+    if(!selection||!anchor.current||!pop.current)return
+    const place=()=>{
+      const a=anchor.current.getBoundingClientRect(),p=pop.current.getBoundingClientRect(),dialog=root.current.closest("dialog"),d=dialog?.getBoundingClientRect()
+      const left=Math.max(8,d?.left+8||8),right=Math.min(window.innerWidth-8,d?.right-8||window.innerWidth-8)
+      const top=Math.max(8,d?.top+8||8),bottom=Math.min(window.innerHeight-8,d?.bottom-8||window.innerHeight-8)
+      setPos({left:Math.max(left,Math.min(a.left,right-p.width)),top:Math.max(top,Math.min(a.bottom+6+p.height<=bottom?a.bottom+6:a.top-p.height-6,bottom-p.height))})
+    }
+    place();window.addEventListener("resize",place);window.addEventListener("scroll",place,true)
+    return()=>{window.removeEventListener("resize",place);window.removeEventListener("scroll",place,true)}
   },[selection])
   function speak(){
     setSpeechError("")
@@ -25,12 +55,12 @@ export function VocabularyText({script, className=""}) {
     window.speechSynthesis.cancel()
     window.speechSynthesis.speak(utterance)
   }
-  return <div className="pulse-vocab">
+  return <div className="pulse-vocab" ref={root}>
     <div className={className+" pulse-vocab-text"}>{analysis.chunks.map((chunk,index)=>chunk.word ?
-      <button key={index} type="button" className={"pulse-vocab-word"+(chunk.phrase?" phrase":"")+(selected?.index===index?" selected":"")}
-        aria-label={"Перевод: "+chunk.text} aria-pressed={selected?.index===index}
-        onClick={()=>{setSelected({index});setSpeechError("")}}>{chunk.text}</button> : <React.Fragment key={index}>{chunk.text}</React.Fragment>)}</div>
-    {selection?.word && <div className="pulse-vocab-pop" role="region" aria-label="Перевод слова">
+      <button key={index} type="button" className={"pulse-vocab-word"+(chunk.phrase?" phrase":"")+(selected?.index===index?" selected":"")+(isHidden(chunk,index)?" review-hidden":"")}
+        aria-label={isHidden(chunk,index)?"Открыть пропуск":"Перевод: "+chunk.text} aria-pressed={selected?.index===index}
+        onClick={e=>{if(isHidden(chunk,index)){setShown(prev=>new Set([...prev,index]));return}if(hideMode==="manual"){setShown(prev=>{const n=new Set(prev);n.delete(index);return n});setHidden(prev=>new Set([...prev,index]));return}anchor.current=e?.currentTarget;setSelected({index});setSpeechError("")}}>{isHidden(chunk,index)?"______":highlight(chunk,index)}</button> : <React.Fragment key={index}>{highlight(chunk,index)}</React.Fragment>)}</div>
+    {selection?.word && <div ref={pop} style={pos} className="pulse-vocab-pop" role="region" aria-label="Перевод слова">
       <div className="row spread"><strong>{selection.text}</strong><button type="button" className="text-btn" onClick={()=>setSelected(null)} aria-label="Закрыть перевод">Закрыть</button></div>
       <p role="status">{selection.translation || "Перевод пока не добавлен."}</p>
       <button type="button" className="btn secondary" onClick={speak}>Произнести</button>

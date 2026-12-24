@@ -54,3 +54,23 @@ for(const bundle of ["app","pupil","audio"]){
     h.unmount();
   });
 }
+
+test("audio review masks entire phrase, opens on click and highlights only the chosen occurrence",()=>{
+  const window={speechSynthesis:{getVoices:()=>[]}}
+  const h=L.component("audio","pulse-vocab-pop",{globals:{window,document:{addEventListener(){},removeEventListener(){}}}})
+  const script={text:"I buy a lot of clothes. I buy a lot of shoes.",vocabulary:[{term:"a lot of",translation:"много"}]}
+  let props={script,hideMode:"keywords",hideTerms:["a lot of"]}
+  const draw=()=>h.render(props), blanks=tree=>L.all(tree,n=>n.props["aria-label"]==="Открыть пропуск")
+  let tree=draw();assert.equal(blanks(tree).length,2)
+  blanks(tree)[0].props.onClick()
+  tree=draw();assert.equal(blanks(tree).length,1)
+  props={...props,hideMode:"",evidenceRange:[script.text.lastIndexOf("a lot of"),script.text.lastIndexOf("a lot of")+8]}
+  tree=draw();assert.equal(L.all(tree,n=>n.type==="mark").length,1)
+  assert.equal(L.text(L.all(tree,n=>n.type==="mark")[0]),"a lot of")
+  props={...props,evidenceRange:null,hideMode:"fifth"}
+  tree=draw();tree=draw();assert.equal(blanks(tree).length,2)
+  props={...props,hideMode:"manual"};tree=draw();tree=draw()
+  L.all(tree,n=>n.props["aria-label"]==="Перевод: a lot of")[0].props.onClick()
+  assert.equal(blanks(draw()).length,1)
+  h.unmount()
+})

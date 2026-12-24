@@ -47,8 +47,8 @@ def validate(value, *, imported=False):
     vocab_count = vocab_bytes = 0
     for i, item in enumerate(value, 1):
         prefix = f"Скрипт {i}. "
-        if not isinstance(item, dict) or not {"number", "text"} <= set(item) <= {"number", "text", "vocabulary"}:
-            raise ScriptError(prefix + 'Нужны number и text; vocabulary необязателен.')
+        if not isinstance(item, dict) or not {"number", "text"} <= set(item) <= {"number", "text", "vocabulary", "hideWords"}:
+            raise ScriptError(prefix + 'Нужны number и text; vocabulary и hideWords необязательны.')
         number, text = item["number"], item["text"]
         if type(number) is not int or not (1 if imported else 0) <= number <= MAX_NUMBER:
             raise ScriptError(prefix + 'Неверный номер записи.')
@@ -74,5 +74,57 @@ def validate(value, *, imported=False):
             if vocab_count > MAX_VOCABULARY_TOTAL or vocab_bytes > MAX_VOCABULARY_BYTES:
                 raise ScriptError("Словарь превышает общий лимит 10 000 элементов или 1,5 МБ.")
             entry["vocabulary"] = vocab
+        if "hideWords" in item:
+            entry["hideWords"] = validate_hide_words(item["hideWords"], prefix)
         result.append(entry)
     return sorted(result, key=lambda entry: entry["number"])
+
+
+def validate_hide_words(value, prefix=""):
+    if not isinstance(value, dict) or not set(value) <= {"verbs", "keywords"}:
+        raise ScriptError(prefix + "hideWords: нужны списки verbs и keywords.")
+    result = {}
+    for key in ("verbs", "keywords"):
+        terms = value.get(key, [])
+        if not isinstance(terms, list) or len(terms) > MAX_VOCABULARY:
+            raise ScriptError(prefix + "Слишком много терминов для скрытия.")
+        seen = set()
+        for term in terms:
+            if not isinstance(term, str) or not term.strip() or len(term) > 150 or not all(WORD.fullmatch(part) for part in term.split()):
+                raise ScriptError(prefix + "Неверный термин для скрытия.")
+            norm = " ".join(term.casefold().split())
+            if norm in seen:
+                raise ScriptError(prefix + "Повторяющийся термин: " + term)
+            seen.add(norm)
+        result[key] = terms
+    return result
+
+
+def validate_evidence(value):
+    if not isinstance(value, dict) or not {"audioScriptNumber", "phrase"} <= set(value) <= {"audioScriptNumber", "phrase", "occurrence"}:
+        raise ScriptError("evidence: нужны audioScriptNumber и phrase; occurrence необязателен.")
+    number, phrase = value["audioScriptNumber"], value["phrase"]
+    if type(number) is not int or not 0 <= number <= MAX_NUMBER or not isinstance(phrase, str) or not phrase.strip() or len(phrase) > 4000:
+        raise ScriptError("Неверный номер записи или дословная фраза evidence.")
+    if "occurrence" in value and (type(value["occurrence"]) is not int or not 0 <= value["occurrence"] <= MAX_TEXT):
+        raise ScriptError("Неверное место фразы evidence.")
+    return dict(value)
+
+
+def evidence_matches(text, phrase):
+    return [m.start() for m in re.finditer(re.escape(phrase), text)]
+
+
+def evidence_warnings(spec):
+    scripts = {s["number"]: s["text"] for s in spec.get("audioScripts", [])}
+    warnings = []
+    for i, q in enumerate(spec["questions"], 1):
+        e = q.get("evidence")
+        if not e:
+            continue
+        matches = evidence_matches(scripts.get(e["audioScriptNumber"], ""), e["phrase"])
+        if not matches:
+            warnings.append(f"Вопрос {i}: фраза evidence не найдена в записи {e['audioScriptNumber']}.")
+        elif ("occurrence" in e and e["occurrence"] >= len(matches)) or (len(matches) > 1 and "occurrence" not in e):
+            warnings.append(f"Вопрос {i}: выберите нужное место фразы evidence.")
+    return warnings

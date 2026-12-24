@@ -1,3 +1,5 @@
+import { ListeningPlayer } from "./listening-player.jsx"
+import { ListeningReview } from "./listening-review.jsx"
 import React, { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { api, Modal, ErrorLine } from "./ui"
@@ -18,7 +20,7 @@ function Player({ wid, number }) {
       setUrl(URL.createObjectURL(await response.blob()))
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
-  return <div className="audio-player">{url ? <audio controls src={url} aria-label={label(number)} /> :
+  return <div className="audio-player">{url ? <ListeningPlayer src={url} label={label(number)}/> :
     <button className="btn secondary" onClick={load} disabled={busy}><Headphones size={16} />{busy ? "Загружаю…" : "Прослушать"}</button>}
     <ErrorLine error={error} />
   </div>
@@ -84,7 +86,7 @@ function Script({ work, number, present, refresh, say }) {
     <ErrorLine error={error} />
     {review && <Modal title={label(number) + " · разбор"} cls="wide audio-review" close={() => setReview(false)}>
       <div className="audio-review-player">{present ? <Player wid={work.id} number={number} /> : <p className="muted">Аудио ещё не загружено.</p>}</div>
-      {script && <><small className="muted">Без перевода: {coverage.missing} из {coverage.total} слов</small><VocabularyText script={script} className="audio-script-text audio-script-large"/></>}
+      {script && <><small className="muted">Без перевода: {coverage.missing} из {coverage.total} слов</small><ListeningReview {...{script,work,number,refresh,say}}/></>}
       <button className="btn secondary" onClick={() => setReview(false)}>Закрыть</button>
     </Modal>}
   </section>
@@ -116,6 +118,12 @@ function Work({ work, numbers, refresh, say }) {
       <span className={"audio-access " + (work.audioScriptsOpen ? "is-open" : "")}><LockKeyhole size={14}/>{work.audioScriptsOpen ? "Доступ после сдачи" : "Скрипты закрыты"}</span></div>
     <div className="audio-access-row"><button className="btn secondary" disabled={busy || !work.audioScripts?.length} onClick={toggle}><Eye size={16}/>{work.audioScriptsOpen ? "Закрыть скрипт ученикам" : "Открыть скрипт ученикам"}</button>
       <small className="muted">Текст доступен только после открытия результатов и последней разрешённой попытки.</small></div>
+    <label className="audio-upload">Дополнить разбор из JSON<input type="file" accept=".json,application/json" disabled={busy} aria-label="Дополнить разбор из JSON" onChange={async e=>{
+      const input=e.target,file=input.files[0];if(!file)return
+      setBusy(true);setError("")
+      try{if(file.size>2*1024*1024)throw Error("JSON больше 2 МБ.");const result=await api(`works/${work.id}/listening-review`,"PATCH",{text:await file.text()});await refresh();say("Данные разбора дополнены. Ответы и баллы сохранены.");if(result.warnings?.length)setError(result.warnings.join(" "))}
+      catch(err){setError(err.message)}finally{setBusy(false);input.value=""}
+    }}/></label>
     {all.map(number=><Script key={number} {...{work,number,refresh,say}} present={numbers.includes(number)} />)}
     <ErrorLine error={error}/>
     <div className="audio-actions"><label className="audio-upload">Добавить записи<input type="file" multiple accept=".mp3,.m4a,.wav,audio/*" disabled={busy} aria-label={"Добавить записи: " + work.title} onChange={upload}/></label>
