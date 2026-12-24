@@ -26,7 +26,7 @@
       const required = Math.max(0, ...entries.map(s => s.number));
       if (hasAudio && required > counts[i]) throw Error("Для объединения добавьте все записи, указанные в скриптах, или импортируйте JSON без аудио и загрузите записи позже.");
       const n = Math.max(counts[i], required), offset = next - 1;
-      scripts.push(...entries.map(s => ({ number: s.number + offset, text: s.text })));
+      scripts.push(...entries.map(s => ({ ...s, number: s.number + offset })));
       const label = !n ? "" : n === 1 ? "Recording " + next + "." : "Recordings " + next + "\u2013" + (next + n - 1) + ".";
       next += n;
       return doc.questions.map((q) => (label ? { ...q, instruction: (label + " " + (q.instruction || "")).trim() } : q));
@@ -171,7 +171,7 @@
     for (const file of json) {
       const test = { file, warnings: [] };
       try {
-        if (file.size > 1024 * 1024) throw Error("JSON больше 1 МБ.");
+        if (file.size > 2 * 1024 * 1024) throw Error("JSON больше 2 МБ.");
         test.text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
         const res = await api("works/import-preview", { text: test.text });
         test.work = res.work;

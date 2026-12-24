@@ -1,3 +1,4 @@
+import { VocabularyText } from "./vocabulary.jsx"
 import { complete, solution, readable } from "./formats"
 import React, { useEffect, useRef, useState } from "react"
 import {
@@ -888,7 +889,7 @@ function Attempt({ endpoint, initial, onExit }) {
               <h3>Скрипты аудирования</h3>
               {work.audioScripts.map(script => <details key={script.number}>
                 <summary>{script.number === 0 ? "Старая запись" : "Запись " + script.number}</summary>
-                <pre className="student-script-text">{script.text}</pre>
+                <VocabularyText script={script} className="student-script-text"/>
               </details>)}
             </section>}
             <Review work={work} student={student} submitted={!!student.submittedAt} />
