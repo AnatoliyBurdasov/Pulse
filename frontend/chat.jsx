@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react"
 import { MessageSquare, Send } from "lucide-react"
 import { api, Modal, time } from "./ui"
 import { VoiceRecorder, VoiceMessage } from "./voice.jsx"
+import { beep, useSound } from "./alerts.jsx"
 
 export function Thread({ messages, mine, send, sendVoice, voiceUrl, empty }) {
   const [text, setText] = useState("")
@@ -87,6 +88,14 @@ export function PupilChat({ endpoint, studentId, initial }) {
   const messages = [...byId.values()].sort((a, b) => a.id - b.id)
   const last = messages.length ? messages[messages.length - 1].id : 0
   const unread = messages.filter((m) => m.teacher && m.id > seen).length
+  useSound()
+  const heard = useRef(null)
+  const [quiet, setQuiet] = useState(0)
+  const incoming = messages.reduce((id, m) => (m.teacher ? m.id : id), 0)
+  useEffect(() => {
+    if (heard.current !== null && incoming > heard.current) beep()
+    heard.current = incoming
+  }, [incoming])
   useEffect(() => {
     if (!open) return
     let stopped = false
@@ -115,6 +124,15 @@ export function PupilChat({ endpoint, studentId, initial }) {
   }, [open, last])
   return (
     <>
+      {!open && unread > 0 && incoming > quiet && (
+        <aside className="chat-alert surface pad stack" role="status">
+          <b>💬 Новое сообщение от учителя</b>
+          <div className="row">
+            <button type="button" className="btn primary small" onClick={() => setOpen(true)}>Открыть</button>
+            <button type="button" className="btn secondary small" onClick={() => setQuiet(incoming)}>Позже</button>
+          </div>
+        </aside>
+      )}
       <button
         type="button"
         className={"btn chat-button " + (unread ? "primary" : "secondary")}

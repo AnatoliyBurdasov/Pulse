@@ -1837,7 +1837,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(path) == 2:
                 if method == "GET":
                     threads=chat.overview(db,work)
-                    return {**monitor.teacher(db,work),**({"chat":threads} if threads else {})}
+                    return {**monitor.teacher(db,work),**({"chat":threads} if threads else {}),
+                            **({"listening":True} if audio.numbers(DATA,wid) else {})}
                 if method == "DELETE":
                     work_trash.move(db,work,now())
                     return {"ok": True, "trashed": True}
@@ -2275,6 +2276,9 @@ class Handler(BaseHTTPRequestHandler):
                 except audio.AudioError as exc:
                     raise Problem(str(exc), exc.status) from None
                 raise Problem("Метод не поддерживается.", 405)
+            if path == ["chat", "unread"] and method == "GET":
+                self.require_teacher(db)
+                return {"items": [x for x in chat.unread(db) if not work_trash.contains(db, x["work"])]}
             if path[0] == "teacher" and len(path) == 2:
                 return self.teacher_route(db, path[1], data)
             if path[0] == "cabinet":

@@ -3,6 +3,7 @@ import base64
 import binascii
 import datetime as dt
 import io
+import json
 from pathlib import Path
 import tempfile
 import wave
@@ -124,6 +125,15 @@ def read(db, sid):
     """The teacher has opened the thread."""
     db.execute("UPDATE messages SET seen=1 WHERE student=? AND teacher=0", (sid,))
     return {"ok": True}
+
+
+def unread(db):
+    """Pupils with messages the teacher has not opened yet, across all works."""
+    rows = db.execute("SELECT s.work,s.id,s.state,w.spec,count(*),max(m.id) FROM messages m "
+                      "JOIN students s ON s.id=m.student JOIN works w ON w.id=s.work "
+                      "WHERE m.teacher=0 AND m.seen=0 AND NOT s.demo GROUP BY s.id ORDER BY max(m.id) DESC")
+    return [dict(work=r[0], student=r[1], name=json.loads(r[2])["name"], title=json.loads(r[3])["title"],
+                 count=r[4], last=r[5]) for r in rows]
 
 
 def overview(db, work):

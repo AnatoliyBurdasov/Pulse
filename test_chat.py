@@ -92,7 +92,13 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(p("", cookie=two)[0]["work"]["chat"], [])
             threads = json.loads(t("works/" + wid)[0])["chat"]
             self.assertEqual((list(threads), threads[first]["unread"]), ([first], 1))
+            waiting = json.loads(t("chat/unread")[0])["items"]
+            self.assertEqual([(x["work"], x["student"], x["name"], x["count"]) for x in waiting],
+                             [(wid, first, "Test One", 1)])
+            req(teacher, "/api/chat/unread", wanted=401)
+            req(pupil, "/api/chat/unread", headers=remote, wanted=404)
             t("works/" + wid + "/chat/" + first, "PATCH", {})
+            self.assertEqual(json.loads(t("chat/unread")[0])["items"], [])
             self.assertEqual(json.loads(t("works/" + wid)[0])["chat"][first]["unread"], 0)
 
             for bad in ({"text": "  "}, {"text": "x" * 501}, {"text": 5}, {"text": "a", "teacher": True}):

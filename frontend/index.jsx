@@ -1,3 +1,4 @@
+import { TeacherAlerts } from "./alerts.jsx"
 import Trash from "./trash"
 import AI from "./ai"
 import { pulseStandalone, pulseTeacherLinks } from "./nav"
@@ -464,6 +465,7 @@ function Dashboard({ route, session, login }) {
   return (
     <>
       <Header {...{ section, session, act }} />
+      <TeacherAlerts />
       {pulseStandalone ? null : (
         <main className="wrap main">
           {session.remote && <LessonBar lesson={lesson} />}

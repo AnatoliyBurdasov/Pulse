@@ -2505,3 +2505,17 @@ tbody tr:hover td {
 .voice-box audio,.voice-player{display:block;width:100%;min-width:220px;height:40px}
 .voice-live{width:100%;color:var(--red);font-weight:700}
 .chat-list li:has(.voice-player){width:85%}
+
+/* Time, mistakes and chat notices */
+.time-cell{white-space:nowrap}
+.mistakes ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.mistakes h3{margin:0;overflow-wrap:anywhere}
+.mistakes p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.mistakes summary{cursor:pointer;min-height:32px}
+.mistakes-key{color:var(--green,#007354);font-weight:600}
+.mistakes-wrong{color:var(--red);white-space:pre-line}
+.mistakes-partial{color:#8a5a00;white-space:pre-line}
+.mistakes-item{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.chat-alert{position:fixed;right:16px;top:16px;z-index:60;width:min(340px,calc(100vw - 32px));box-shadow:0 10px 30px rgba(0,0,0,.2);gap:8px}
+.chat-alert b{display:flex;gap:6px;align-items:center}
+.monitor-tabs{margin:16px 0 4px}
