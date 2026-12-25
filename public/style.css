@@ -2519,3 +2519,17 @@ tbody tr:hover td {
 .chat-alert{position:fixed;right:16px;top:16px;z-index:60;width:min(340px,calc(100vw - 32px));box-shadow:0 10px 30px rgba(0,0,0,.2);gap:8px}
 .chat-alert b{display:flex;gap:6px;align-items:center}
 .monitor-tabs{margin:16px 0 4px}
+
+/* Pupils' mistakes beside the recording script. */
+dialog.wide.audio-review{width:min(1140px,96vw)}
+.listening-review-split{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.audio-mistakes{display:grid;gap:10px;align-content:start;min-width:0}
+.audio-mistakes h3,.audio-mistakes h4,.audio-mistakes p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.audio-mistakes select{width:100%;min-width:0;box-sizing:border-box}
+.audio-mistakes article{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.audio-mistakes article.is-chosen{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.audio-mistakes ul{margin:0;padding-left:18px;display:grid;gap:4px}
+@media(min-width:900px){
+  .listening-review-split{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+  .audio-mistakes{position:sticky;top:0;max-height:75vh;overflow:auto;padding:2px}
+}

@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from "react"
 import {api} from "./ui"
 import {VocabularyText} from "./vocabulary.jsx"
+import {AudioMistakes} from "./audio-mistakes.jsx"
 
 export function occurrences(text,phrase) {
   const matches=[]
@@ -28,7 +29,7 @@ export function ListeningReview({script,work,number,refresh,say}){
     try{await api(`works/${work.id}/listening-review`,"PATCH",{questionIndex:chosen,evidence});await refresh();say("Фраза ответа сохранена.")}
     catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  return <div className="stack listening-review">
+  return <div className="listening-review-split"><div className="stack listening-review">
     <div className="row review-actions">
       <button type="button" className="btn secondary" onClick={()=>{setMode(mode?"":"manual");setRevision(v=>v+1)}}>Скрыть слова</button>
       {mode&&<>
@@ -55,5 +56,7 @@ export function ListeningReview({script,work,number,refresh,say}){
     </div>
     {error&&<p role="alert">{error}</p>}
     <VocabularyText key={revision} script={script} className="audio-script-text audio-script-large" hideMode={mode} hideTerms={terms} evidenceRange={chosen===null?null:range}/>
+  </div>
+  <AudioMistakes wid={work.id} questions={questions} chosen={chosen} show={select}/>
   </div>
 }
