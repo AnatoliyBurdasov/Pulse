@@ -40,6 +40,8 @@ import {
 import { usePulseControl } from "./observer"
 import { PupilChat } from "./chat"
 import Celebration, { claimCelebration } from "./celebration"
+import { useAudioGuide, AudioGuide } from "./audio-guide-view.jsx"
+import { guide } from "./audio-guide"
 
 function TopBar({ student, onExit, busy }) {
   return (
@@ -683,7 +685,7 @@ function useAttempt(endpoint, initial, onExit) {
 }
 
 // The recording is downloaded only when asked for, to save tunnel traffic.
-function Listening({ endpoint, number, title }) {
+function Listening({ endpoint, number, title, hint }) {
   const [url, setUrl] = useState("")
   const [state, setState] = useState("")
   async function load() {
@@ -706,7 +708,7 @@ function Listening({ endpoint, number, title }) {
     <section className="surface pad stack stu-audio">
       <h3>{title}</h3>
       {url ? (
-        <ListeningPlayer src={url} label={title} student/>
+        <ListeningPlayer src={url} label={title} student hint={hint}/>
       ) : (
         <button type="button" className="btn primary" disabled={state === "load"} onClick={load}>
           {state === "load" ? "Загружаю запись…" : "Загрузить запись"}
@@ -719,7 +721,7 @@ function Listening({ endpoint, number, title }) {
 
 // One recording at a time, pinned above the question it belongs to. All players stay mounted,
 // so a loaded recording is not downloaded again when the pupil switches between them.
-function Recordings({ endpoint, numbers, instruction }) {
+function Recordings({ endpoint, numbers, instruction, hint }) {
   const wanted = Number(/^Recordings? (\d+)/.exec(instruction || "")?.[1]) || 0
   const [chosen, setChosen] = useState(0)
   const box = useRef(null)
@@ -749,6 +751,7 @@ function Recordings({ endpoint, numbers, instruction }) {
             endpoint={endpoint}
             number={number}
             title={number === 0 ? "Старая запись" : "Запись " + number}
+            hint={hint}
           />
         </div>
       ))}
@@ -770,6 +773,8 @@ function Attempt({ endpoint, initial, onExit }) {
   const [missing, setMissing] = useState(false)
   const main = useRef(null)
   const editable = active(view)
+  const listening = !invalid && Array.isArray(work.audio) && work.audio.length > 0
+  const audioGuide = useAudioGuide(student.name, listening && editable)
   const dirty = changed(view)
   const next = answers.findIndex((a, j) => !complete(work.questions[j], a))
   const leaving = dialog === "logout"
@@ -836,6 +841,12 @@ function Attempt({ endpoint, initial, onExit }) {
           )}
         </div>
         <h1>{work.title}</h1>
+        {listening && (
+          <button type="button" className="btn secondary small audio-guide-open" onClick={audioGuide.show}
+            aria-label="Инструкция к заданию с аудио / Qoʻllanma">
+            <b aria-hidden="true">?</b> {audioGuide.lang === "uz" ? "Qoʻllanma" : "Инструкция"}
+          </button>
+        )}
         {screenControl.screenNeeded && <section className="pc-screen" aria-label="Полный экран">
           <span>Для полного экрана нажмите кнопку. Ожидание нажатия не считается нарушением.</span>
           <button type="button" className="btn primary small" onClick={screenControl.requestScreen}>Включить полный экран</button>
@@ -875,6 +886,7 @@ function Attempt({ endpoint, initial, onExit }) {
             endpoint={endpoint}
             numbers={work.audio}
             instruction={editable ? work.questions[index]?.instruction : ""}
+            hint={guide[audioGuide.lang].hint}
           />
         )}
         {editable ? (
@@ -933,6 +945,7 @@ function Attempt({ endpoint, initial, onExit }) {
       {Array.isArray(work.chat) && (
         <PupilChat key={student.id} endpoint={endpoint} studentId={student.id} initial={work.chat} />
       )}
+      {audioGuide.open && <AudioGuide lang={audioGuide.lang} choose={audioGuide.choose} close={audioGuide.close} />}
       {dialog && (
         <Modal title={leaving ? "Выйти из работы?" : "Сдать работу?"} close={cancel}>
           <div className="stack">
