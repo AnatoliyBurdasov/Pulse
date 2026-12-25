@@ -34,7 +34,7 @@ GEOMETRY="""() => {
    problems.push('overlap: '+a.label+' / '+b.label);
  }
  if(header.scrollWidth>header.clientWidth+1)problems.push('horizontal header overflow');
- return {problems,links:[...header.querySelectorAll('nav>a')].map(e=>e.getAttribute('href')),height:h.height};
+ return {problems,links:[...header.querySelectorAll('nav a')].map(e=>e.getAttribute('href')),height:h.height};
 }"""
 
 @unittest.skipUnless(sync_playwright and shutil.which('chromium'),'Requires Playwright and Chromium development tools')
@@ -51,7 +51,7 @@ class TeacherHeaderBrowser(unittest.TestCase):
             context=browser.new_context(base_url=f'http://127.0.0.1:{self.teacher.server_port}',viewport=dict(width=1280,height=900),reduced_motion='reduce')
             self.assertTrue(context.request.post('/api/teacher/login',data={'password':(self.path/'teacher.txt').read_text().strip()}).ok)
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-            expected=['/','/ai','/audio.html','/bank.html','/students','/reports','/knowledge.html','/adaptive.html','/desk.html','/smart.html','/trash']
+            expected=['/','/audio.html','/students','/reports','/ai','/bank.html','/knowledge.html','/adaptive.html','/desk.html','/smart.html','/trash']
             widths=list(range(320,1921)) if os.environ.get('PULSE_HEADER_SWEEP')=='1' else WIDTHS
             for route in ('/','/smart.html','/audio.html'):
                 page.goto(route);page.locator('.teacher-top-inner nav>a').last.wait_for();page.evaluate('document.fonts.ready')
@@ -76,8 +76,8 @@ class TeacherHeaderBrowser(unittest.TestCase):
             for width in WIDTHS:
                 page.set_viewport_size(dict(width=width,height=900))
                 self.assertEqual(page.evaluate(GEOMETRY)['problems'],[],f'long name at {width}')
-            page.locator('nav>a[href="/trash"]').click()
+            page.locator('.nav-more>summary').click();page.locator('nav a[href="/trash"]').click()
             page.wait_for_url('**/trash')
-            self.assertEqual(page.locator('nav>a[aria-current="page"]').get_attribute('href'),'/trash')
+            self.assertEqual(page.locator('nav a[aria-current="page"]').get_attribute('href'),'/trash')
             self.assertEqual(errors,[])
             browser.close()

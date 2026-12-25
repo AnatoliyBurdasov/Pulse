@@ -4,6 +4,7 @@ import { complete } from "./formats"
 import React, { useState, useEffect } from "react"
 import {
   Upload,
+  FileUp,
   Plus,
   LayoutGrid,
   List,
@@ -310,7 +311,11 @@ export function Home({ works: allWorks, act, session }) {
     [subject, setSubject] = useState(""),
     [query, setQuery] = useState(""),
     [layout, setLayout] = useState(() => {
-      try{return localStorage.getItem("layout") === "list" ? "list" : "grid"}catch{return "grid"}
+      try{const saved = localStorage.getItem("layout")
+        if (saved === "grid" || saved === "list") return saved
+        // Narrow screens drop the status and buttons from list rows, so tiles stay the default there.
+        return matchMedia("(max-width:740px)").matches ? "grid" : "list"
+      }catch{return "list"}
     })
   const groups = [...new Set(works.map((w) => w.group).filter(Boolean))].sort(),
     subjects = [...new Set(works.map((w) => w.subject).filter(Boolean))].sort()
@@ -332,29 +337,8 @@ export function Home({ works: allWorks, act, session }) {
   }
   return (
     <>
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>Создайте новую работу</h1>
-          <p>Импортируйте готовый тест, загрузите PDF или создайте вопросы вручную.</p>
-          <div className="row import-actions">
-            <a className="btn white" href="/import.html">Импорт теста</a>
-            <button className="btn ghost" onClick={() => act("generate")}>
-              <Upload size={18} />
-              Загрузить PDF
-            </button>
-            <button className="btn ghost" onClick={() => go("/new")}>
-              <Plus size={20} />
-              Создать вручную
-            </button>
-          </div>
-        </div>
-        <picture>
-          <source media="(max-width:610px)" srcSet="/lesson-small.svg" />
-          <img src="/lesson.svg" alt="" className="hero-art" />
-        </picture>
-      </section>
       <div className="row spread home-heading">
-        <h2>Мои работы</h2>
+        <h1>Мои тесты</h1>
         <div className="row toolbar">
           <SearchBox {...{ query, set: setQuery }} />
           <Popup
@@ -405,6 +389,28 @@ export function Home({ works: allWorks, act, session }) {
               </button>
             ))}
           </div>
+          <Popup
+            cls="new-test"
+            button={
+              <button className="btn primary">
+                <Plus size={18} />
+                Новый тест
+              </button>
+            }
+          >
+            <a href="/import.html">
+              <FileUp />
+              Импорт теста
+            </a>
+            <button onClick={() => act("generate")}>
+              <Upload />
+              Загрузить PDF
+            </button>
+            <button onClick={() => go("/new")}>
+              <Pencil />
+              Создать вручную
+            </button>
+          </Popup>
         </div>
       </div>
       <div className="tabs kind-tabs home-kind-tabs" role="group" aria-label="Тип работы">

@@ -2533,3 +2533,9 @@ dialog.wide.audio-review{width:min(1140px,96vw)}
   .listening-review-split{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
   .audio-mistakes{position:sticky;top:0;max-height:75vh;overflow:auto;padding:2px}
 }
+
+/* Home page: the list of tests comes first, one button makes a new one. */
+.home-heading h1{margin:0;font-size:26px}
+.home-heading{margin-top:22px}
+/* The list is the compact view; dates, names and the type chooser stay in the tile view. */
+.list .work-kind,.list .card-participation{display:none}
