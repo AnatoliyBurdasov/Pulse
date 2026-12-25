@@ -1,3 +1,4 @@
+import { Students } from "./students"
 import {activeWorks,hasAudio,ofType,visibleTabs,restoreFilters,rememberFilters,groupWorks} from "./work-list"
 import { dateLabel, participationRange } from "./participation"
 import { complete } from "./formats"
@@ -495,6 +496,10 @@ export function downloadCSV(rows, name = "English with Antony") {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
 export function Directory({ works, report }) {
+  return report ? <Reports works={works} /> : <Students works={works} download={downloadCSV} />
+}
+function Reports({ works }) {
+  const report = true
   const [query, setQuery] = useState(""),
     [group, setGroup] = useState("")
   const groups = [...new Set(works.map((w) => w.group).filter(Boolean))].sort()

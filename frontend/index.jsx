@@ -468,7 +468,13 @@ function Dashboard({ route, session, login }) {
       <TeacherAlerts />
       {pulseStandalone ? null : (
         <main className="wrap main">
-          {session.remote && <LessonBar lesson={lesson} />}
+          {session.remote && (page === "students" ? (
+            // Pupils come first here; the connection panel stays one tap away.
+            <details className="lesson-fold" open={!!lesson.status.guard?.warning || lesson.status.state === "error" || undefined}>
+              <summary>Удалённый доступ и ngrok · {lesson.status.state === "ready" ? "подключён" : lesson.status.state === "off" ? "выключен" : "проверьте"}</summary>
+              <LessonBar lesson={lesson} />
+            </details>
+          ) : <LessonBar lesson={lesson} />)}
           {page === "trash" ? <Trash /> : page === "ai" ? (
             <AI
               preview={session.preview}

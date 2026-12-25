@@ -36,6 +36,11 @@ class Participation(unittest.TestCase):
         people=server.teacher_participation(self.db)['w']['participants']
         self.assertEqual(len(people),3);self.assertEqual(people[0]['name'],'Alex new')
         self.assertTrue(people[0]['submitted'])
+    def test_profiles_map_each_linked_attempt_for_the_students_page(self):
+        self.attempt('a','Alex','2026-12-20T08:00:00Z',profile='p')
+        self.attempt('b','Alex new','2026-12-24T08:00:00Z',profile='p')
+        self.attempt('d','Alex','2026-12-24T07:00:00Z')
+        self.assertEqual(server.teacher_participation(self.db)['w']['profiles'],{'a':'p','b':'p'})
     def test_no_attempts_and_missing_dates_never_use_work_creation(self):
         self.assertEqual(server.teacher_participation(self.db),{})
         self.attempt('s','Alex',None)
