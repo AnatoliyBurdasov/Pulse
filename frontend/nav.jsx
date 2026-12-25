@@ -8,6 +8,7 @@ export function pulseTeacherLinks(section){
  const h=React.createElement;
  const links=[
   ['/','Работы','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  ['/trash','Корзина','M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7'],
   ['/ai','AI Test Generator','M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5Z M19 2v6 M16 5h6 M20 17v4 M18 19h4'],
   ['/audio.html','Аудирование','M4 14v-2a8 8 0 0 1 16 0v2 M4 14h3v6H4z M17 14h3v6h-3z'],
   ['/bank.html','Банк заданий','M4 4h5v16H4z M11 4h4v16h-4z M17 6l3-1 3 14-3 1z'],

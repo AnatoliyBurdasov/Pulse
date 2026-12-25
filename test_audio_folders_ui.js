@@ -46,7 +46,7 @@ test('work folder remains expanded after refreshed props and can be revealed fro
 
 test('page filters non-listening work without unmounting drafts, picker reveals any own work, global play pauses others',async()=>{
  const calls=[],listeners={},players=[{tagName:'AUDIO',pause(){this.paused=true}},{tagName:'AUDIO',pause(){this.paused=true}}];
- const data=[work(),{id:'audio',title:'Audio only',audioScripts:[]},{id:'empty',title:'Homework only',audioScripts:[]},{id:'demo',title:'Example',demo:true,audioScripts:[{number:1,text:'Hi'}]}];
+ const data=[work(),{id:'audio',title:'Audio only',audioScripts:[]},{id:'empty',title:'Homework only',audioScripts:[]},{id:'demo',title:'Example',demo:true,audioScripts:[{number:1,text:'Hi'}]},{...work(),id:'trashed',trashedAt:'2020-01-01T00:00:00Z'}];
  const b=L.load('audio'),root=L.find(b,'audio-toolbar'),source=b.code.slice(root.start,root.end),apiName=source.match(/Promise\.all\(\[([\w$]+)\("works"\)/)[1];
  const h=L.component('audio','audio-toolbar',{globals:{requestAnimationFrame:fn=>fn(),document:{addEventListener:(name,fn)=>listeners[name]=fn,removeEventListener(){},querySelectorAll:()=>players,getElementById:()=>null},[apiName]:async(path,method)=>{calls.push({path,method});return path==='works'?{works:data}:{works:{audio:[1]}}}}});
  const draw=()=>h.render();draw();await L.tick();let tree=draw();

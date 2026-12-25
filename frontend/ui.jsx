@@ -153,9 +153,9 @@ export function Avatar({ name }) {
 }
 export function Status({ work: w }) {
   return (
-    <span className={"badge " + w.status}>
+    <span className={"badge " + (w.trashedAt ? "closed" : w.status)}>
       <i />
-      {statuses[w.status]}
+      {w.trashedAt ? "В корзине" : statuses[w.status]}
     </span>
   )
 }

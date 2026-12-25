@@ -91,6 +91,9 @@ class JournalHTTP(unittest.TestCase):
         self.t("knowledge/profiles/"+q["id"]+"/link","POST",{"attemptIds":[guestid]})
         a=self.t("journal/"+lesson["id"])["activity"];self.assertTrue(next(x for x in a if x["profileId"]==q["id"])["submittedAt"])
         self.t("works/"+w["id"],"DELETE")
+        row=self.t("journal/"+lesson["id"]);self.assertEqual(row["workId"],w["id"]);self.assertTrue(row["activity"])
+        removed=self.t("works/"+w["id"])
+        self.t("trash/"+w["id"]+"/purge","POST",dict(title=removed["title"],questions=len(removed["questions"]),students=len(removed["students"]),confirm=True))
         row=self.t("journal/"+lesson["id"]);self.assertIsNone(row["workId"]);self.assertEqual(row["activity"],[])
         self.assertEqual(row["notes"],data["notes"])
         # Notes/attendance are private even for the pupil whose profile is linked.

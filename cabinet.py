@@ -6,6 +6,7 @@ import time
 import re
 import knowledge
 import homework
+import work_trash
 import avatars
 
 TTL = 8 * 3600
@@ -47,13 +48,14 @@ def attempt(db,wid,pid):
     return json.loads(row[0]) if row else None
 
 def allowed(db,wid,pid):
-    return bool(pid and (assigned(db,wid,pid) if private(db,wid) else attempt(db,wid,pid)))
+    return bool(pid and not work_trash.contains(db,wid) and (assigned(db,wid,pid) if private(db,wid) else attempt(db,wid,pid)))
 
 def ensure(db,wid,pid):
     require(allowed(db,wid,pid),"Эта работа не назначена вашему профилю. Откройте кабинет ученика.",403)
 
 def add(db,pid,wid,now):
     knowledge.profile(db,pid)
+    require(not work_trash.contains(db,wid),"Сначала восстановите работу из корзины.",409)
     r=db.execute("SELECT demo,spec FROM works WHERE id=?",(wid,)).fetchone()
     require(r and not r["demo"],"Работа не найдена или является примером.",404)
     if assigned(db,wid,pid):return {"ok":True}
@@ -100,6 +102,7 @@ def dashboard(db,pid):
             EXISTS(SELECT 1 FROM knowledge_links l JOIN students s ON s.id=l.attempt_id WHERE s.work=w.id AND l.profile_id=?))
           ORDER BY w.updated DESC,w.id""",(pid,pid,pid)):
         w=json.loads(r["spec"]);wid=r["id"]
+        trashed=work_trash.contains(db,wid)
         if w["status"]=="draft":continue
         s=attempt(db,wid,pid)
         submitted=s.get("submittedAt") if s else None
@@ -126,8 +129,8 @@ def dashboard(db,pid):
                     score["practiceDisabled"]=True
                 feedback=s.get("feedback","")
             if checked==len(w["questions"]) and possible:
-                trend.append(dict(title=w["title"],subject=w["subject"],date=submitted,percent=score["percent"]))
-        entries.append(dict(id=wid,title=w["title"],subject=w["subject"],status=status,questionCount=len(w["questions"]),
+                trend.append(dict(title="Архивный результат" if trashed else w["title"],subject=w["subject"],date=submitted,percent=score["percent"]))
+        if not trashed:entries.append(dict(id=wid,title=w["title"],subject=w["subject"],status=status,questionCount=len(w["questions"]),
             assigned=bool(r["assigned_at"]),assignedAt=r["assigned_at"],submittedAt=submitted,
             answered=answered_count(w["questions"],s.get("answers",[])) if s and not submitted else None,
             canOpen=bool(allowed(db,wid,pid) and (w["status"]=="active" or s)

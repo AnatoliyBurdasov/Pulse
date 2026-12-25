@@ -605,13 +605,13 @@ for (const bundle of ["app", "pupil"]) {
   });
 }
 
-test("меню преподавателя: девять разделов, на отдельных страницах обычные переходы", () => {
-  const expected = ["/", "/ai", "/audio.html", "/bank.html", "/students", "/reports", "/knowledge.html", "/adaptive.html", "/desk.html", "/smart.html"];
+test("меню преподавателя: разделы с корзиной, на отдельных страницах обычные переходы", () => {
+  const expected = ["/", "/trash", "/ai", "/audio.html", "/bank.html", "/students", "/reports", "/knowledge.html", "/adaptive.html", "/desk.html", "/smart.html"];
   const h = L.component("app", "Разделы преподавателя", { globals: { pulseStandalone: null } });
   const links = L.all(h.render("/reports"), (n) => n.type === "a");
   assert.deepEqual(links.map((n) => n.props.href), expected);
   assert.deepEqual(links.filter((n) => n.props.className === "on").map((n) => n.props.href), ["/reports"]);
-  assert.deepEqual(links.filter((n) => n.props.onClick).map((n) => n.props.href), ["/", "/ai", "/students", "/reports"]);
+  assert.deepEqual(links.filter((n) => n.props.onClick).map((n) => n.props.href), ["/", "/trash", "/ai", "/students", "/reports"]);
 });
 
 test("«Я проверил все вопросы» меняет только отметки проверки", () => {

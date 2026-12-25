@@ -27,6 +27,7 @@ import avatars
 import journal
 import homework
 import audio
+import work_trash
 import audio_scripts
 import progress_reports
 import re
@@ -629,6 +630,9 @@ def from_work(row):
 
 def work_by_id(db, wid):
     work = from_work(db.execute("SELECT * FROM works WHERE id=?", (wid,)).fetchone())
+    deleted = db.execute("SELECT deleted_at FROM work_trash WHERE work_id=?", (wid,)).fetchone()
+    if deleted:
+        work["trashedAt"] = deleted[0]
     work["students"] = [
         json.loads(row[0])
         for row in db.execute("SELECT state FROM students WHERE work=? ORDER BY rowid", (wid,))
@@ -742,6 +746,7 @@ def remediation_request(db, work, data, create):
 
 def work_by_code(db, code):
     work = from_work(db.execute("SELECT * FROM works WHERE code=?", (code,)).fetchone())
+    require(not work_trash.contains(db,work["id"]), "Работа недоступна.", 404)
     require(work["status"] != "draft", "Учитель ещё не открыл эту работу.", 404)
     return work
 
@@ -941,6 +946,7 @@ def initialize(reset=False):
                 payload_hash TEXT NOT NULL
             );
         """)
+        db.executescript(work_trash.SCHEMA)
     with database(True) as db:
         if not setting(db, "password"):
             seed(db)
@@ -1549,6 +1555,34 @@ class Handler(BaseHTTPRequestHandler):
     def work_route(self, db, path, data):
         self.require_teacher(db)
         method = self.command
+        if path[0] == "trash":
+            if len(path)==1 and method=="GET":
+                return work_trash.listing(db,DATA,work_by_id)
+            if len(path)==4 and path[1]=="media" and path[3]=="restore" and method=="POST":
+                item=db.execute("SELECT * FROM removed_media WHERE id=?",(path[2],)).fetchone()
+                require(item,"Копия не найдена.",404)
+                work=work_by_id(db,item["work_id"])
+                require(not work_trash.contains(db,work["id"]),"Сначала восстановите работу из корзины.",409)
+                try:work_trash.restore_media(db,work,item,DATA,now())
+                except audio.AudioError as exc:raise Problem(str(exc),exc.status) from None
+                return {"ok":True}
+            if len(path)==3 and method=="POST":
+                work=work_by_id(db,path[1])
+                require(work_trash.contains(db,work["id"]),"Работа не в корзине.",409)
+                if path[2]=="restore":
+                    work_trash.restore(db,work,now());return {"ok":True}
+                if path[2]=="purge":
+                    require(type(data.get("confirm")) is bool and type(data.get("questions")) is int and type(data.get("students")) is int and data=={**work_trash.summary(work),"confirm":True},"Подтвердите название, число вопросов и учеников заново.",409)
+                    # Durable recovery copies protect against a partial filesystem failure.
+                    work_trash.save_audio(db,work,DATA,None,now(),remove=False)
+                    db.execute("BEGIN IMMEDIATE")
+                    require(work_trash.contains(db,work["id"]),"Работа уже восстановлена. Удаление отменено.",409)
+                    require(work_trash.summary(work_by_id(db,work["id"]))==work_trash.summary(work),"Данные изменились. Подтвердите удаление заново.",409)
+                    with audio.SAVE_LOCK:audio.remove(DATA,work["id"])
+                    work_trash.log(db,work,"work_purged",now())
+                    db.execute("DELETE FROM works WHERE id=?",(work["id"],))
+                    return {"ok":True}
+            raise Problem("Страница не найдена.",404)
         if path==["bank"] and method=="POST":
             import question_bank
             return question_bank.route(db,data,require,text,question,work_spec,create_work)
@@ -1662,12 +1696,9 @@ class Handler(BaseHTTPRequestHandler):
             except knowledge.KnowledgeError as exc:
                 raise Problem(str(exc),exc.status) from None
         if path == ["demos"] and method == "DELETE":
-            # Never discard an actual pupil's work when cleaning up the examples.
-            db.execute("DELETE FROM students WHERE demo=1")
-            db.execute(
-                "DELETE FROM works WHERE demo=1 AND NOT EXISTS (SELECT 1 FROM students WHERE work=works.id)"
-            )
-            db.execute("UPDATE works SET demo=0 WHERE demo=1")
+            # Examples also go to the trash; never remove an actual pupil's records.
+            ids=[r[0] for r in db.execute("SELECT id FROM works WHERE demo=1 AND NOT EXISTS (SELECT 1 FROM students WHERE work=works.id AND demo=0)")]
+            for wid in ids:work_trash.move(db,work_by_id(db,wid),now())
             return {"ok": True}
         if path in (["works", "import-preview"], ["works", "import"]) and method == "POST":
             require(set(data) <= {"text", "reviewed"}, "Неверные параметры импорта.")
@@ -1695,6 +1726,7 @@ class Handler(BaseHTTPRequestHandler):
         if path[0] == "works" and len(path) >= 2:
             wid = path[1]
             work = work_by_id(db, wid)
+            require(not work_trash.contains(db,wid) or method=="GET", "Сначала восстановите работу из корзины.",409)
             if len(path) == 3 and path[2] == "listening-review" and method == "PATCH":
                 require(not work.get("demo"), "Выберите свою работу.", 404)
                 stored = json.loads(db.execute("SELECT spec FROM works WHERE id=?", (wid,)).fetchone()[0])
@@ -1744,6 +1776,8 @@ class Handler(BaseHTTPRequestHandler):
                     require(type(number) is int and 0 <= number <= audio_scripts.MAX_NUMBER, "Неверный номер записи.")
                     previous = next((entry for entry in stored.get("audioScripts", []) if entry["number"] == number), None)
                     scripts = [entry for entry in stored.get("audioScripts", []) if entry["number"] != number]
+                    if method == "DELETE" and previous:
+                        work_trash.save_script(db,work,previous,now())
                     if method == "PATCH":
                         require(previous is not None or "text" in data, "Сначала добавьте скрипт.")
                         scripts.append({**(previous or {}), **data})
@@ -1776,9 +1810,8 @@ class Handler(BaseHTTPRequestHandler):
                     threads=chat.overview(db,work)
                     return {**monitor.teacher(db,work),**({"chat":threads} if threads else {})}
                 if method == "DELETE":
-                    db.execute("DELETE FROM works WHERE id=?", (wid,))
-                    audio.remove(DATA, wid)
-                    return {"ok": True}
+                    work_trash.move(db,work,now())
+                    return {"ok": True, "trashed": True}
                 if method == "PATCH" and set(data) == {"kind"}:
                     # Changing only the label must not touch dates, pupils, status or questions.
                     stored = json.loads(db.execute("SELECT spec FROM works WHERE id=?", (wid,)).fetchone()[0])
@@ -1850,6 +1883,7 @@ class Handler(BaseHTTPRequestHandler):
                 retry=action==["retry"]
                 require(set(data)==({"workId","attemptNumber"} if retry else {"workId"}) and isinstance(data["workId"],str),"Выберите работу.")
                 wid=data["workId"]
+                require(not work_trash.contains(db,wid),"Работа недоступна.",404)
                 cabinet.ensure(db,wid,pid)
                 w=from_work(db.execute("SELECT * FROM works WHERE id=?",(wid,)).fetchone())
                 require(w["status"]!="draft","Учитель ещё не открыл работу.",404)
@@ -2128,6 +2162,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == ["tunnel", "share"]:
                 with LESSON.lock, database() as db:
                     w = work_by_id(db, str(body.get("id", "")))
+                    require(not work_trash.contains(db,w["id"]),"Сначала восстановите работу из корзины.",409)
                     require(w["status"] == "active", "Сначала откройте работу.", 409)
                     require(
                         LESSON.state == "ready" and LESSON.origin == body.get("origin"),
@@ -2163,7 +2198,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.require_teacher(db)
         data = self.request_body(avatars.ENCODED+1024 if avatar_upload else audio.ENCODED+1024 if audio_upload else MAX_BODY) if mutate else {}
         # A recording upload only reads the database: no write lock while the sound is being compressed.
-        with database(write=(mutate and not audio_upload) or path == ["teacher", "session"]) as db:
+        with database(write=(mutate and not (audio_upload and method=="POST")) or path == ["teacher", "session"]) as db:
             if path[0] == "audio":
                 self.require_teacher(db)
                 ids = [row[0] for row in db.execute("SELECT id FROM works WHERE demo=0")]
@@ -2171,13 +2206,14 @@ class Handler(BaseHTTPRequestHandler):
                     return {"works": {wid: found for wid in ids if (found := audio.numbers(DATA, wid))}}
                 require(len(path) in (2, 3) and path[1] in ids, "Работа не найдена.", 404)
                 number = path[2] if len(path) == 3 else None
+                require(not work_trash.contains(db,path[1]) or method=="GET", "Сначала восстановите работу из корзины.",409)
                 try:
                     if method == "GET" and number is not None:
                         return audio.load(DATA, path[1], number)
                     if method == "POST" and number is None:
                         return audio.save(DATA, path[1], data.get("data"), data.get("number"))
                     if method == "DELETE":
-                        audio.remove(DATA, path[1], number)
+                        work_trash.save_audio(db,work_by_id(db,path[1]),DATA,number,now())
                         return {"ok": True}
                 except audio.AudioError as exc:
                     raise Problem(str(exc), exc.status) from None
@@ -2291,6 +2327,8 @@ class StudentHandler(Handler):
             row=db.execute("SELECT id FROM works WHERE code=? AND demo=0",(code,)).fetchone()
             return bool(row and LESSON.state=="ready" and cabinet.allowed(db,row[0],self.cabinet_owner(db)))
         with database() as db:
+            row=db.execute("SELECT id FROM works WHERE code=?",(code,)).fetchone()
+            require(row and not work_trash.contains(db,row[0]),"Работа недоступна.",404)
             require(code in LESSON.grants or cabin_allowed(db),"Приглашение недействительно.",404)
         if not api:
             require(request in ("GET", "HEAD") and not suffix, "Страница недоступна.", 404)

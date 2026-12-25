@@ -1,3 +1,4 @@
+import Trash from "./trash"
 import AI from "./ai"
 import { pulseStandalone, pulseTeacherLinks } from "./nav"
 import { PulseFinishDialog } from "./finish"
@@ -293,13 +294,13 @@ function Confirm({ action, w, perform, close }) {
     [error, fail] = useState("")
   const [title, desc, label] = {
     delete: [
-      "Удалить работу?",
-      "Все ответы и оценки в работе «" + w?.title + "» будут удалены без возможности восстановления.",
-      "Удалить",
+      "Переместить работу в корзину?",
+      "Работа «" + w?.title + "» будет скрыта от учеников. Вопросы, аудио, скрипты и результаты сохранятся. Восстановить её можно в корзине.",
+      "В корзину",
     ],
     demos: [
       "Убрать учебные примеры?",
-      "Работы с реальными участниками сохранятся. Тестовые ответы и остальные примеры будут удалены.",
+      "Учебные примеры переместятся в корзину. Работы с реальными участниками сохранятся.",
       "Убрать",
     ],
     close: [
@@ -391,8 +392,8 @@ function Dashboard({ route, session, login }) {
   const lesson = useLesson(!pulseStandalone && session.remote)
   const section = pulseStandalone
     ? pulseStandalone.dataset.section
-    : ["students", "reports", "ai"].includes(page) ? "/" + page : "/"
-  const catalog = !pulseStandalone && !["work", "edit", "new", "ai"].includes(page)
+    : ["students", "reports", "ai", "trash"].includes(page) ? "/" + page : "/"
+  const catalog = !pulseStandalone && !["work", "edit", "new", "ai", "trash"].includes(page)
   const { data, loading, error, refresh } = useRequest(
     () => (catalog ? api("works") : null),
     catalog ? 7000 : 0,
@@ -405,6 +406,7 @@ function Dashboard({ route, session, login }) {
       "English with Antony · " +
       ({
         ai: "AI Test Generator",
+        trash: "Корзина",
         students: "Ученики",
         reports: "Отчёты",
         work: "Мониторинг",
@@ -465,7 +467,7 @@ function Dashboard({ route, session, login }) {
       {pulseStandalone ? null : (
         <main className="wrap main">
           {session.remote && <LessonBar lesson={lesson} />}
-          {page === "ai" ? (
+          {page === "trash" ? <Trash /> : page === "ai" ? (
             <AI
               preview={session.preview}
               apply={(seed) => {

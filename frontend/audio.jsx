@@ -107,11 +107,11 @@ function Work({ work, numbers, refresh, say, hidden, reveal = 0 }) {
   }
   async function remove() {
     const number = Number(removeNumber)
-    if (!confirm(removal === "audio" ? `Убрать аудио «${label(number)}»? Скрипт сохранится для записи с этим номером.` : `Удалить скрипт «${label(number)}»? Аудиозапись останется.`)) return
+    if (!confirm(removal === "audio" ? `Убрать аудио «${label(number)}»? Копия сохранится в корзине, скрипт останется.` : `Убрать скрипт «${label(number)}»? Копия сохранится в корзине, аудио останется.`)) return
     setBusy(true); setError("")
     try {
       await api(removal === "audio" ? `audio/${work.id}/${number}` : `works/${work.id}/audio-scripts`, "DELETE", removal === "audio" ? undefined : { number })
-      setRemoval(null); await refresh(); say(removal === "audio" ? "Аудио удалено. Скрипт сохранён." : "Скрипт удалён.")
+      setRemoval(null); await refresh(); say("Материал перемещён в корзину. Его можно восстановить в разделе «Корзина».")
     } catch(e) { setError(e.message) } finally { setBusy(false) }
   }
   async function toggle() {
@@ -182,7 +182,7 @@ function AudioPage() {
   const [reveals,setReveals]=useState({})
   async function refresh() {
     const [works,ready]=await Promise.all([api("works"),api("audio")])
-    setData({works:works.works.filter(w => !w.demo),ready:ready.works})
+    setData({works:works.works.filter(w => !w.demo && !w.trashedAt),ready:ready.works})
   }
   useEffect(() => {
     refresh().catch(e => setError(e.message))

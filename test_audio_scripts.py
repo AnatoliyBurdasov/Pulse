@@ -87,7 +87,9 @@ class ScriptHTTP(unittest.TestCase):
         upload['number']=1;self.assertEqual(self.t('audio/'+w['id'],'POST',upload)['number'],1)
         self.t('audio/'+w['id']+'/1','DELETE')
         self.assertEqual(self.t('works/'+w['id'])['audioScripts'],SCRIPTS)
-        self.t('works/'+w['id'],'DELETE');self.t('works/'+w['id'],wanted=404)
+        self.t('works/'+w['id'],'DELETE');self.assertTrue(self.t('works/'+w['id'])['trashedAt'])
+        self.t('trash/'+w['id']+'/purge','POST',dict(title=w['title'],questions=len(w['questions']),students=0,confirm=True))
+        self.t('works/'+w['id'],wanted=404)
         self.assertEqual(list((self.path/'audio').glob(w['id']+'.*')),[])
         with server.database() as db:self.assertIsNone(db.execute('SELECT spec FROM works WHERE id=?',(w['id'],)).fetchone())
     def test_copy_closed_and_backups_preserve_text(self):

@@ -105,6 +105,10 @@ class AudioTests(unittest.TestCase):
             self.assertNotIn("audio", json.loads(req(pupil, join, headers=signed)[0])["work"])
             t("audio/" + w["id"], "POST", upload)
             t("works/" + w["id"], "DELETE")
+            self.assertTrue(json.loads(t("works/"+w["id"])[0])["trashedAt"])
+            self.assertTrue(list((path / "audio").iterdir()))
+            current=json.loads(t("works/"+w["id"])[0])
+            t("trash/"+w["id"]+"/purge","POST",dict(title=current["title"],questions=len(current["questions"]),students=len(current["students"]),confirm=True))
             self.assertEqual(list((path / "audio").iterdir()), [])
 
 
