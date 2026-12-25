@@ -1,6 +1,7 @@
+import {activeWorks,hasAudio,ofType,visibleTabs,restoreFilters,rememberFilters,groupWorks} from "./work-list"
 import { dateLabel, participationRange } from "./participation"
 import { complete } from "./formats"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import {
   Upload,
   Plus,
@@ -28,6 +29,7 @@ import {
   Activity,
   Eye,
   ClipboardList,
+  Headphones,
 } from "lucide-react"
 import {
   api,
@@ -206,6 +208,7 @@ function Card({ w, act }) {
           {[w.subject, w.group, questionsN(w.questions.length)].filter(Boolean).map((m, i) => (
             <span key={i}>{m}</span>
           ))}
+          {hasAudio(w) && <span className="work-audio" title="Есть аудиозапись" aria-label="Есть аудиозапись"><Headphones size={15} aria-hidden="true" /></span>}
         </div>
         <select
           className="work-kind"
@@ -293,13 +296,22 @@ const allStatuses = {
   closed: "Завершённые",
 }
 export function Home({ works: allWorks, act, session }) {
-  const works = allWorks.filter(work => !work.trashedAt)
-  const [tab, setTab] = useState("all"),
-    [kind, setKind] = useState("all"),
+  const works = activeWorks(allWorks)
+  const [selection, setSelection] = useState(() => restoreFilters(works))
+  const {kind,status:tab} = selection
+  const setKind = kind => setSelection(value => ({...value,kind}))
+  const setTab = status => setSelection(value => ({...value,status}))
+  // A saved category may disappear after its last work moves to the trash.
+  const kindAvailable = kind === "all" || ofType(works,kind).length > 0
+  useEffect(() => {if(!kindAvailable)setKind("all")},[kindAvailable])
+  useEffect(() => {rememberFilters(selection)},[kind,tab])
+  const
     [group, setGroup] = useState(""),
     [subject, setSubject] = useState(""),
     [query, setQuery] = useState(""),
-    [layout, setLayout] = useState(localStorage.getItem("layout") || "grid")
+    [layout, setLayout] = useState(() => {
+      try{return localStorage.getItem("layout") === "list" ? "list" : "grid"}catch{return "grid"}
+    })
   const groups = [...new Set(works.map((w) => w.group).filter(Boolean))].sort(),
     subjects = [...new Set(works.map((w) => w.subject).filter(Boolean))].sort()
   const base = works.filter(
@@ -308,8 +320,7 @@ export function Home({ works: allWorks, act, session }) {
       (!subject || w.subject === subject) &&
       [w.title, w.subject, w.group].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const ofKind = (list, k) => (k === "all" ? list : list.filter((w) => (kindOf(w) || "none") === k))
-  const inKind = ofKind(base, kind)
+  const inKind = ofType(base, kind)
   const items = (k) => (k === "all" ? inKind : inKind.filter((w) => w.status === k))
   const filtered = items(tab)
   function reset() {
@@ -386,7 +397,7 @@ export function Home({ works: allWorks, act, session }) {
                 title={label}
                 aria-pressed={layout === v}
                 onClick={() => {
-                  localStorage.setItem("layout", v)
+                  try{localStorage.setItem("layout", v)}catch{}
                   setLayout(v)
                 }}
               >
@@ -396,25 +407,28 @@ export function Home({ works: allWorks, act, session }) {
           </div>
         </div>
       </div>
-      <div className="tabs kind-tabs" aria-label="Тип работы">
-        {[["all", "Все типы"], ...workKinds, ["none", "Без типа"]].map(([k, name]) => (
+      <div className="tabs kind-tabs home-kind-tabs" role="group" aria-label="Тип работы">
+        {visibleTabs(base,kind).map(([k, name]) => (
           <button className={k === kind ? "on" : ""} aria-pressed={k === kind} key={k} onClick={() => setKind(k)}>
-            {name} <span>{ofKind(base, k).length}</span>
+            {name} <span>{ofType(base, k).length}</span>
           </button>
         ))}
       </div>
-      <div className="tabs">
-        {Object.entries(allStatuses).map(([k, name]) => (
-          <button className={k === tab ? "on" : ""} key={k} onClick={() => setTab(k)}>
+      <div className="work-status-filters" role="group" aria-label="Статус работы">
+        {Object.entries(allStatuses).filter(([k]) => k === "all" || k === tab || items(k).length).map(([k, name]) => (
+          <button type="button" className={k === tab ? "on" : ""} aria-pressed={k === tab} key={k} onClick={() => setTab(k)}>
             {name} <span>{items(k).length}</span>
           </button>
         ))}
       </div>
       {filtered.length ? (
-        <div className={"cards " + layout}>
-          {filtered.map((w) => (
-            <Card key={w.id} w={w} act={act} />
-          ))}
+        <div className="work-groups">
+          {groupWorks(filtered).map(group => <section className="work-group" data-group={group.id} key={group.id} aria-labelledby={"work-group-"+group.id}>
+            <h3 className="work-group-heading" id={"work-group-"+group.id}>{group.title}<span>{group.works.length}</span></h3>
+            <div className={"cards " + layout}>
+              {group.works.map(w => <Card key={w.id} w={w} act={act} />)}
+            </div>
+          </section>)}
         </div>
       ) : (
         <Empty title={works.length ? "Работы не найдены" : "Здесь будут ваши работы"}>
