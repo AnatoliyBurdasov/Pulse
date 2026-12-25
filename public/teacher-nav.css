@@ -1,85 +1,57 @@
-/* Keep the same layout on the application shell and individual teacher pages. */
+/* Shared teacher header: identity/actions above, wrapping navigation below.
+   The menu never competes with Help or the profile for the same grid column. */
 html:has(.teacher-top-inner),html:has(#pulse-teacher-header){scrollbar-gutter:stable}
-#pulse-teacher-header{min-height:77px}
-#pulse-teacher-header>.loading{height:76px;min-height:0;padding:0}
+#pulse-teacher-header{min-height:113px}
+#pulse-teacher-header>.loading{height:112px;min-height:0;padding:0}
 .top>.teacher-top-inner{
- width:min(1700px,96%);margin-inline:auto;
- display:grid;grid-template-columns:max-content minmax(0,1fr) auto;
- gap:0 25px;min-height:76px;align-items:center
+ width:min(1700px,94%);margin-inline:auto;height:auto;min-height:0;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:minmax(68px,auto) auto;gap:0 24px;align-items:center
 }
-.teacher-top-inner>.brand{grid-area:1/1;font:800 24px/1.2 Manrope,Inter,sans-serif;letter-spacing:-1px;gap:9px;white-space:nowrap}
-.teacher-top-inner>.brand img{width:36px;height:36px}
+.teacher-top-inner>.brand{grid-area:1/1;min-width:0;max-width:100%;font:800 24px/1.2 Manrope,Inter,sans-serif;letter-spacing:-1px;gap:9px;white-space:nowrap;padding-block:12px}
+.teacher-top-inner>.brand img{width:36px;height:36px;flex-shrink:0}
 .teacher-top-inner>.brand .brand-name{white-space:nowrap}
-.teacher-top-inner>nav{display:flex;grid-area:1/2;justify-content:space-between;align-items:stretch;gap:0 10px;flex-wrap:nowrap}
-.teacher-top-inner>nav>a{font:550 14px/1.3 Inter,system-ui,sans-serif;letter-spacing:normal;gap:6px;min-height:44px;padding:9px 0}
-.teacher-top-inner>nav>a svg{display:block;width:17px;height:17px}
+.teacher-top-inner>nav{
+ grid-area:2/1/3/-1;min-width:0;display:flex;flex-wrap:wrap;
+ justify-content:flex-start;align-items:stretch;gap:0 24px;border-top:1px solid var(--line)
+}
+.teacher-top-inner>nav>a{
+ flex:0 0 auto;max-width:100%;min-width:0;min-height:44px;padding:12px 0;
+ font:550 14px/1.3 Inter,system-ui,sans-serif;letter-spacing:normal;gap:7px;white-space:nowrap
+}
+.teacher-top-inner>nav>a svg{display:block;flex-shrink:0;width:17px;height:17px}
 .teacher-top-inner>nav>a:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:5px}
-.teacher-top-inner>.account{grid-area:1/3;gap:10px;flex-wrap:nowrap}
+.teacher-top-inner>.account{grid-area:1/2;gap:10px;min-width:0;flex-wrap:nowrap;margin-left:0}
 .teacher-top-inner>.account .get-app span{display:none}
-.teacher-top-inner>.account .profile strong{max-width:90px}
-@media(max-width:1699px){
- .teacher-top-inner>.account .profile strong{display:none}
- .top>.teacher-top-inner{column-gap:18px}
- .teacher-top-inner>nav>a{font-size:13px;gap:5px}
-}
-@media(max-width:1520px){
- .teacher-top-inner>nav>a svg{display:none}
- .teacher-top-inner>.brand{font-size:22px}
-}
-@media(max-width:1320px){
- .top>.teacher-top-inner{width:min(1160px,94%);grid-template-columns:minmax(0,1fr) auto;min-height:0;column-gap:10px}
- .teacher-top-inner>.account{grid-area:1/2}
- .teacher-top-inner>nav{grid-area:2/1/3/-1}
- .teacher-top-inner>nav>a{font-size:13px;padding:8px 0 12px;min-height:44px}
- #pulse-teacher-header{min-height:105px}
-}
-@media(min-width:1180px) and (max-width:1320px){
- .teacher-top-inner>nav>a svg{display:block}
-}
-@media(max-width:980px){
- .teacher-top-inner>nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
- .teacher-top-inner>nav>a{justify-content:center;min-height:40px;padding:8px 2px;white-space:normal;text-align:center}
- #pulse-teacher-header{min-height:141px}
+.teacher-top-inner>.account .profile strong{max-width:180px}
+@media(max-width:1100px){
+ .teacher-top-inner>nav{gap:0 20px}
+ .teacher-top-inner>nav>a{font-size:13px}
 }
 @media(max-width:740px){
- .teacher-top-inner>.brand .brand-name{font-size:19px;letter-spacing:-.6px}
- .teacher-top-inner>nav>a{font-size:12px;min-height:45px;padding:6px 2px}
+ .top>.teacher-top-inner{column-gap:8px;grid-template-rows:minmax(60px,auto) auto}
+ .teacher-top-inner>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+ .teacher-top-inner>nav>a{justify-content:center;white-space:normal;text-align:center;padding:8px 2px;font-size:12px}
+ .teacher-top-inner>nav>a svg{display:none}
+ .teacher-top-inner>.brand{font-size:19px;letter-spacing:-.6px;gap:7px}
  .teacher-top-inner>.account{gap:6px}
- .teacher-top-inner>.account .divider{display:none}
+ .teacher-top-inner>.account .profile strong,.teacher-top-inner>.account .divider{display:none}
+ #pulse-teacher-header{min-height:237px}
 }
 @media(max-width:575px){
- .teacher-top-inner>nav{grid-template-columns:repeat(2,minmax(0,1fr))}
- .teacher-top-inner>nav>a{min-height:36px;font-size:12px;padding:5px 2px}
- .teacher-top-inner>.brand .brand-name{font-size:17px}
+ .top>.teacher-top-inner{grid-template-rows:minmax(56px,auto) auto}
+ .teacher-top-inner>.brand{font-size:17px;gap:6px}
  .teacher-top-inner>.brand img{width:29px;height:29px}
- .teacher-top-inner>.brand{gap:6px}
  .teacher-top-inner>.account .profile{gap:3px}
  .teacher-top-inner>.account .profile .avatar{height:30px;width:30px}
  .teacher-top-inner>.account .profile svg{display:none}
- #pulse-teacher-header{min-height:194px}
+ #pulse-teacher-header{min-height:233px}
 }
 @media(max-width:385px){
  .teacher-top-inner>.brand .brand-name{font-size:15px}
  .teacher-top-inner>.account{gap:2px}
  .teacher-top-inner>.account .icon-btn{width:28px}
  .teacher-top-inner>.account .get-app{display:none}
-}
-/* Nine teacher links, shared across all screens */
-@media(min-width:1321px) and (max-width:1520px){
- .top>.teacher-top-inner{column-gap:13px}
- .teacher-top-inner>.brand{font-size:20px}
- .teacher-top-inner>nav>a{font-size:12.5px}
-}
-@media(min-width:981px) and (max-width:1279px){
- .teacher-top-inner>nav>a svg{display:none}
- .teacher-top-inner>nav>a{font-size:12px}
-}
-@media(max-width:980px){
- .teacher-top-inner>nav{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:575px){
- .teacher-top-inner>nav>a{font-size:11px;min-height:38px}
- #pulse-teacher-header{min-height:162px}
 }
 
 .ng-panel{display:grid;gap:10px;min-width:0;font-variant-numeric:tabular-nums}
