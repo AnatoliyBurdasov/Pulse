@@ -7,7 +7,7 @@ Requires development tools Playwright and Chromium; production has no new depend
 """
 import os,shutil,unittest
 from pathlib import Path
-import test_knowledge_http as fixtures
+import test_cabinet as fixtures
 import server
 try:
     from playwright.sync_api import sync_playwright
@@ -39,9 +39,10 @@ GEOMETRY="""() => {
 
 @unittest.skipUnless(sync_playwright and shutil.which('chromium'),'Requires Playwright and Chromium development tools')
 class TeacherHeaderBrowser(unittest.TestCase):
-    setUp=fixtures.KnowledgeHTTP.setUp
-    req=fixtures.KnowledgeHTTP.req
-    t=fixtures.KnowledgeHTTP.t
+    setUp=fixtures.CabinetHTTP.setUp
+    fixture_setup=fixtures.CabinetHTTP.fixture_setup
+    req=fixtures.CabinetHTTP.req
+    t=fixtures.CabinetHTTP.t
     def test_shared_header_has_no_overlaps_and_all_sections_remain_accessible(self):
         output=Path(os.environ['PULSE_HEADER_SCREENSHOTS']) if os.environ.get('PULSE_HEADER_SCREENSHOTS') else None
         if output:output.mkdir(parents=True,exist_ok=True)

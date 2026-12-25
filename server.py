@@ -1729,7 +1729,8 @@ class Handler(BaseHTTPRequestHandler):
                 assigned = {row[0] for row in db.execute("SELECT DISTINCT work_id FROM homework_rules")}
                 return {"works": [
                     {**work_by_id(db, row[0]), "participation": participation.get(row[0], {"dates": [], "participants": []}),
-                     **({"hasHomework": True} if row[0] in assigned else {})}
+                     **({"hasHomework": True} if row[0] in assigned else {}),
+                     **({"hasAudio": True} if audio.numbers(DATA, row[0]) else {})}
                     for row in ids
                 ]}
             if method == "POST":

@@ -2476,3 +2476,25 @@ tbody tr:hover td {
 .review-questions select,.review-questions textarea{width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:600px){.review-actions .btn,.listening-buttons .btn{font-size:12px;min-height:40px}.audio-review .pulse-vocab-pop{max-height:35vh}}
 .trash-page>h1,.trash-page>.row h1{display:flex;align-items:center;gap:10px}.trash-row{display:flex;align-items:center;justify-content:space-between;gap:18px}.trash-row>div:first-child{min-width:0}.trash-row h3,.trash-event strong{overflow-wrap:anywhere}.trash-actions{gap:12px;flex-wrap:wrap}.trash-actions .btn{white-space:nowrap}.trash-event{display:grid;gap:5px;padding:13px 0;border-bottom:1px solid #e5eaf2}.trash-confirm{align-items:flex-start;gap:9px;margin:18px 0}.trash-confirm input{width:auto;flex:none;margin-top:4px}@media(max-width:650px){.trash-row{flex-direction:column;align-items:stretch}.trash-actions{align-items:stretch}.trash-actions .btn{flex:1}}
+
+/* Teacher work list: types, compact status filters and dated groups. */
+.home-kind-tabs { flex-wrap:wrap; overflow:visible; gap:0 24px; margin-bottom:12px; }
+.work-status-filters { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 24px; }
+.work-status-filters button { display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid transparent; border-radius:9px; color:var(--muted); font-size:12px; font-weight:550; line-height:1.4; }
+.work-status-filters button:hover { background:#edf1fa; color:var(--blue); }
+.work-status-filters button.on { background:#fff; border-color:#dce3f2; color:var(--blue); box-shadow:var(--shadow); }
+.work-status-filters span { font-size:11px; opacity:.8; font-variant-numeric:tabular-nums; }
+.home-kind-tabs button:focus-visible,.work-status-filters button:focus-visible { outline:2px solid var(--blue); outline-offset:2px; border-radius:6px; }
+.work-groups { display:grid; gap:28px; min-width:0; }
+.work-group { min-width:0; }
+.work-group-heading { display:flex; align-items:center; gap:9px; margin:0 0 12px; color:var(--ink); font-size:16px; font-weight:650; letter-spacing:-.2px; }
+.work-group-heading>span { color:var(--muted); font-size:12px; font-weight:500; letter-spacing:0; }
+.work-group[data-group="active"]>.work-group-heading::before { content:""; width:7px; height:7px; border-radius:50%; background:#20b58c; }
+.meta .work-audio { display:inline-flex; align-items:center; color:#5476b9; }
+@media(max-width:740px) {
+ .home-kind-tabs { gap:0 16px; margin-bottom:12px; }
+ .work-status-filters { gap:4px; margin-bottom:20px; }
+ .work-status-filters button { padding:6px 8px; }
+ .work-groups { gap:22px; }
+ .work-group-heading { font-size:15px; }
+}
