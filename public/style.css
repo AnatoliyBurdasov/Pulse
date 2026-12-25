@@ -2498,3 +2498,10 @@ tbody tr:hover td {
  .work-groups { gap:22px; }
  .work-group-heading { font-size:15px; }
 }
+
+/* Voice messages */
+.voice-start{align-self:flex-start;min-height:44px}
+.voice-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.voice-box audio,.voice-player{display:block;width:100%;min-width:220px;height:40px}
+.voice-live{width:100%;color:var(--red);font-weight:700}
+.chat-list li:has(.voice-player){width:85%}

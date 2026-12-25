@@ -439,6 +439,11 @@ export default function Monitor({ id, act, version }) {
             key={talk}
             messages={chats[talk]?.messages || []}
             mine={true}
+            voiceUrl={(id) => "/api/works/" + w.id + "/chat/" + talk + "/" + id}
+            sendVoice={async (voice) => {
+              await api("works/" + w.id + "/chat/" + talk + "/voice", "POST", { voice })
+              refresh()
+            }}
             empty="Сообщений пока нет. Ученик увидит ваше сообщение в окне теста."
             send={
               active && !w.students.find((s) => s.id === talk).submittedAt

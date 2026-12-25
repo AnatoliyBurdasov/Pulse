@@ -2,8 +2,9 @@
 import React, { useEffect, useRef, useState } from "react"
 import { MessageSquare, Send } from "lucide-react"
 import { api, Modal, time } from "./ui"
+import { VoiceRecorder, VoiceMessage } from "./voice.jsx"
 
-export function Thread({ messages, mine, send, empty }) {
+export function Thread({ messages, mine, send, sendVoice, voiceUrl, empty }) {
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -36,7 +37,7 @@ export function Thread({ messages, mine, send, empty }) {
         {!messages.length && <li className="muted">{empty}</li>}
         {messages.map((m) => (
           <li key={m.id} className={m.teacher === mine ? "chat-mine" : "chat-theirs"}>
-            <p>{m.text}</p>
+            {m.voice ? <VoiceMessage url={voiceUrl(m.id)} seconds={m.voice} /> : <p>{m.text}</p>}
             <small>{time(m.at)}</small>
           </li>
         ))}
@@ -60,6 +61,7 @@ export function Thread({ messages, mine, send, empty }) {
           </button>
         </form>
       )}
+      {send && sendVoice && <VoiceRecorder send={sendVoice} onError={setError} />}
       {error && (
         <p className="chat-error" role="alert">
           {error}
@@ -128,6 +130,8 @@ export function PupilChat({ endpoint, studentId, initial }) {
             mine={false}
             empty="Здесь можно задать вопрос учителю."
             send={async (text) => setFresh((await api(endpoint + "/chat", "POST", { text })).messages)}
+            sendVoice={async (voice) => setFresh((await api(endpoint + "/chat/voice", "POST", { voice })).messages)}
+            voiceUrl={(id) => "/api/" + endpoint + "/voice/" + id}
           />
         </Modal>
       )}

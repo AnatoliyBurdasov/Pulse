@@ -1,12 +1,28 @@
 """Private messages between the teacher and one pupil while a test is running."""
+import base64
+import binascii
 import datetime as dt
+import io
+from pathlib import Path
+import tempfile
+import wave
+
+import audio
 
 LENGTH = 500   # characters in one message
 COUNT = 100    # messages kept in one pupil's thread
+SECONDS = 60   # longest voice message
+VOICES = 30    # voice messages kept in one pupil's thread
+RATE = 16000   # the browser sends mono 16-bit WAV at this rate
+WAV_LIMIT = (SECONDS + 1) * RATE * 2 + 44
+ENCODED = 4 * ((WAV_LIMIT + 2) // 3)
 
 TABLE = ("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, "
          "student TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE, "
-         "teacher INTEGER NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0)")
+         "teacher INTEGER NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0);"
+         # The sound lives in the database, so backups and deletion of a pupil include it.
+         "CREATE TABLE IF NOT EXISTS voices(message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, "
+         "seconds INTEGER NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL)")
 
 
 class ChatError(Exception):
@@ -19,24 +35,89 @@ def is_open(work, student):
     return work["status"] == "active" and not student.get("submittedAt")
 
 
+def message(mid, teacher, text, created, seconds):
+    item = dict(id=mid, teacher=bool(teacher), text=text, at=created)
+    if seconds is not None:
+        item["voice"] = seconds
+    return item
+
+
 def thread(db, sid):
-    rows = db.execute("SELECT id,teacher,text,created FROM messages WHERE student=? ORDER BY id", (sid,))
-    return [dict(id=r[0], teacher=bool(r[1]), text=r[2], at=r[3]) for r in rows]
+    rows = db.execute("SELECT m.id,m.teacher,m.text,m.created,v.seconds FROM messages m "
+                      "LEFT JOIN voices v ON v.message=m.id WHERE m.student=? ORDER BY m.id", (sid,))
+    return [message(*row) for row in rows]
+
+
+class Voice:
+    """A checked and compressed voice message, ready to be stored."""
+    def __init__(self, data, mime, seconds):
+        self.data, self.mime, self.seconds = data, mime, seconds
+
+
+def prepare(body):
+    """Check an upload and compress it. Done before the database is locked for writing."""
+    encoded = body.get("voice") if isinstance(body, dict) and set(body) == {"voice"} else None
+    try:
+        raw = base64.b64decode(encoded, validate=True) if isinstance(encoded, str) else b""
+        if len(raw) > WAV_LIMIT:
+            raise ChatError(f"Голосовое сообщение длиннее {SECONDS} секунд.", 413)
+        with wave.open(io.BytesIO(raw)) as source:
+            if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (1, 2, RATE):
+                raise ChatError("Не удалось принять запись. Обновите страницу и запишите ещё раз.")
+            frames = source.readframes(source.getnframes())
+    except (binascii.Error, ValueError, EOFError, wave.Error):
+        raise ChatError("Не удалось принять запись. Запишите ещё раз.") from None
+    length = len(frames) / (RATE * 2)
+    if length < 0.5:
+        raise ChatError("Слишком короткая запись. Говорите чуть дольше.")
+    if length > SECONDS + 1:
+        raise ChatError(f"Голосовое сообщение длиннее {SECONDS} секунд.", 413)
+    with tempfile.TemporaryDirectory() as folder:
+        plain, small = Path(folder) / "voice.wav", Path(folder) / "voice.m4a"
+        # Written anew, so nothing but the sound itself is kept.
+        with wave.open(str(plain), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(RATE)
+            out.writeframes(frames)
+        packed = audio.compress(plain, small)
+        data = (small if packed else plain).read_bytes()
+    return Voice(data, "audio/mp4" if packed else "audio/wav", max(1, min(SECONDS, round(length))))
 
 
 def add(db, work, student, data, teacher):
     if not is_open(work, student):
         raise ChatError("Переписка доступна только во время теста.", 409)
-    text = data.get("text") if isinstance(data, dict) and set(data) == {"text"} else None
-    text = text.strip() if isinstance(text, str) else ""
-    if not 0 < len(text) <= LENGTH:
-        raise ChatError(f"Напишите сообщение длиной до {LENGTH} символов.")
+    sound = data if isinstance(data, Voice) else None
+    text = ""
+    if not sound:
+        text = data.get("text") if isinstance(data, dict) and set(data) == {"text"} else None
+        text = text.strip() if isinstance(text, str) else ""
+        if not 0 < len(text) <= LENGTH:
+            raise ChatError(f"Напишите сообщение длиной до {LENGTH} символов.")
     if db.execute("SELECT count(*) FROM messages WHERE student=?", (student["id"],)).fetchone()[0] >= COUNT:
         raise ChatError("В этой переписке слишком много сообщений.", 409)
-    db.execute("INSERT INTO messages(student,teacher,text,created) VALUES (?,?,?,?)",
-               (student["id"], int(teacher), text,
-                dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+    if sound and db.execute("SELECT count(*) FROM voices v JOIN messages m ON m.id=v.message WHERE m.student=?",
+                            (student["id"],)).fetchone()[0] >= VOICES:
+        raise ChatError("Слишком много голосовых сообщений. Напишите текстом.", 409)
+    row = db.execute("INSERT INTO messages(student,teacher,text,created) VALUES (?,?,?,?)",
+                     (student["id"], int(teacher), text,
+                      dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+    if sound:
+        db.execute("INSERT INTO voices(message,seconds,mime,data) VALUES (?,?,?,?)",
+                   (row.lastrowid, sound.seconds, sound.mime, sound.data))
     return {"messages": thread(db, student["id"])}
+
+
+def voice(db, sid, mid):
+    """The sound of one message, only from this pupil's own thread."""
+    row = None
+    if str(mid).isdigit() and len(str(mid)) <= 12:
+        row = db.execute("SELECT v.data,v.mime FROM voices v JOIN messages m ON m.id=v.message "
+                         "WHERE m.student=? AND m.id=?", (sid, int(mid))).fetchone()
+    if not row:
+        raise ChatError("Сообщение не найдено.", 404)
+    return audio.Sound(bytes(row[0]), row[1])
 
 
 def read(db, sid):
@@ -48,11 +129,13 @@ def read(db, sid):
 def overview(db, work):
     """Threads for the teacher's live screen: {pupil id: {messages, unread}}."""
     found = {}
-    rows = db.execute("SELECT m.student,m.id,m.teacher,m.text,m.created,m.seen FROM messages m "
-                      "JOIN students s ON s.id=m.student WHERE s.work=? ORDER BY m.id", (work["id"],))
-    for sid, mid, teacher, text, created, seen in rows:
+    rows = db.execute("SELECT m.student,m.id,m.teacher,m.text,m.created,v.seconds,m.seen FROM messages m "
+                      "JOIN students s ON s.id=m.student LEFT JOIN voices v ON v.message=m.id "
+                      "WHERE s.work=? ORDER BY m.id", (work["id"],))
+    for sid, *row, seen in rows:
         item = found.setdefault(sid, {"messages": [], "unread": 0})
-        item["messages"].append(dict(id=mid, teacher=bool(teacher), text=text, at=created))
+        item["messages"].append(message(*row))
+        teacher = row[1]
         if not teacher and not seen:
             item["unread"] += 1
     return found
