@@ -4,12 +4,15 @@ import { isNgrok } from "./ui"
 export function usePulseControl(React,endpoint,view,valid,refresh){
  const {student:s,work:w}=view;
  const cfg=w.control||{mode:"free"}, controlled=cfg.mode!=="free", active=!!(valid&&w.status==="active"&&!s.submittedAt);
- const channel=React.useRef(null),retry=React.useRef(refresh);
+ const [screenNeeded,setScreenNeeded]=React.useState(false),screenRequest=React.useRef(null);
+ const channel=React.useRef(null),retry=React.useRef(refresh),seen=React.useRef({id:s.id,startedAt:s.startedAt,revision:w.controlRevision||0}),latest=React.useRef(null);
+ latest.current={active,full:controlled&&cfg.full};
  retry.current=refresh;
  React.useEffect(()=>{
    if(!active)return;
-   const key="pulse-events-"+s.id+"-"+(s.homeworkAttempt||0);
-   let state=w.controlState||{paused:false,seq:0}, closed=false, busy=false, away=!!state.out, blurTimer, retryTimer, syncTimer, full=false;
+   const revision=w.controlRevision||0;
+   const key="pulse-events-"+s.id+"-"+(s.homeworkAttempt||0)+(revision?"-r"+revision:"");
+   let state=w.controlState||{paused:false,seq:0}, closed=false, busy=false, away=!!state.out, blurTimer, retryTimer, syncTimer, full=!!document.fullscreenElement;
    const warningKey="pulse-warnings-"+s.id+"-"+(s.homeworkAttempt||0)+"-"+(s.startedAt||"");
    let saved={count:0,last:{},started:false};
    try{const value=JSON.parse(sessionStorage.getItem(warningKey));if(value&&Number.isSafeInteger(value.count)&&value.count>=0)saved={...saved,...value}}catch{}
@@ -60,12 +63,15 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
      }
    }
    on(dlg,"cancel",e=>e.preventDefault());
-   const supports=controlled&&cfg.full&&document.fullscreenEnabled&&typeof document.documentElement.requestFullscreen==="function";
+   const supports=controlled&&cfg.full&&typeof document.documentElement.requestFullscreen==="function";
    function screen(){
      if(supports&&!document.fullscreenElement){
-       try{document.documentElement.requestFullscreen().catch(()=>toast("Полный экран недоступен. Продолжайте в обычном режиме."))}catch{toast("Полный экран недоступен.")}
+       const denied=()=>{if(!closed)setScreenNeeded(true)};
+       try{Promise.resolve(document.documentElement.requestFullscreen()).then(()=>{if(!closed)setScreenNeeded(!document.fullscreenElement)},denied)}catch{denied()}
      }
    }
+   screenRequest.current=screen;
+   if(!supports)setScreenNeeded(false);
    function paint(){
      if(state.paused){
        modal("Тест на паузе","Страница была скрыта три раза. Попросите преподавателя разрешить продолжение.",null,"Ответы остаются в тесте. Окно закроется автоматически.");
@@ -111,6 +117,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
          const data=await resp.json();
          if(closed)return;
          queue.shift();persist();
+         if(data.controlChanged){queue=[];persist();retry.current();break}
          if(data.done){queue=[];persist();retry.current();break}
          receive(data.controlState);
        }
@@ -119,7 +126,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
    }
    function send(kind){
      if(!controlled||closed||queue.length>=60||(kind==="sync"&&queue.some(x=>x.kind==="sync")))return;
-     queue.push({kind,id:Date.now().toString(36)+Math.random().toString(36).slice(2)});persist();flush();
+     queue.push({kind,...(revision?{revision}:{}),id:Date.now().toString(36)+Math.random().toString(36).slice(2)});persist();flush();
    }
    on(window,"online",flush);
    {
@@ -174,10 +181,17 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
      if(full&&!document.fullscreenElement&&ready&&!state.paused){
        send("full");toast("Выход из полного экрана отмечен. Можно продолжать тест.");
      }
-     full=!!document.fullscreenElement;
+     full=!!document.fullscreenElement;setScreenNeeded(!full);
    });
    if(controlled){receive(state);flush()}else paint();
-   return ()=>{closed=true;channel.current=null;listeners.forEach(f=>f());[hide,blurTimer,retryTimer,syncTimer,showTimer].forEach(clearTimeout);dlg.remove();signal.remove();if(full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
- },[active,s.id,s.homeworkAttempt,s.startedAt,cfg.mode,endpoint]);
+   const previous=seen.current;
+   if(previous.id===s.id&&previous.startedAt===s.startedAt&&previous.revision!==revision){
+     toast("Преподаватель изменил режим контроля: "+({free:"Свободный",watch:"Контролируемый",exam:"Экзаменационный"}[cfg.mode])+". Новые правила действуют сейчас; ответы сохранены.");
+   }
+   seen.current={id:s.id,startedAt:s.startedAt,revision};
+   if(ready&&supports)screen();
+   return ()=>{closed=true;channel.current=null;listeners.forEach(f=>f());[hide,blurTimer,retryTimer,syncTimer,showTimer].forEach(clearTimeout);dlg.remove();signal.remove();screenRequest.current=null;if(full&&document.fullscreenElement)Promise.resolve().then(()=>{if(document.fullscreenElement&&(!latest.current.active||!latest.current.full||!channel.current))document.exitFullscreen().catch(()=>{})})};
+ },[active,s.id,s.homeworkAttempt,s.startedAt,cfg.mode,cfg.tabs,cfg.copy,cfg.paste,cfg.full,w.controlRevision,endpoint]);
  React.useEffect(()=>{if(active&&controlled)channel.current?.(w.controlState)},[active,w.controlState]);
+ return {screenNeeded:!!(active&&controlled&&cfg.full&&screenNeeded),requestScreen:()=>screenRequest.current?.()};
 }

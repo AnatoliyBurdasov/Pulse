@@ -20,6 +20,7 @@ function runHook(conf, hostname) {
    globals:{[kinds]:require("./frontend/kinds"),location:{hostname},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
      window:{addEventListener(){},removeEventListener(){},scrollTo(){}},
      document:{hidden:false,addEventListener(){},removeEventListener(){}},
+     setInterval(){return 1},clearInterval(){},
      setTimeout(fn,delay){const item={fn,delay,id:++id};timers.push(item);return item.id;},
      clearTimeout(value){timers=timers.filter(x=>x.id!==value)}}
  });

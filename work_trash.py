@@ -19,9 +19,10 @@ def contains(db,wid):
 def summary(work):
     return dict(title=work['title'],questions=len(work['questions']),students=len(work['students']))
 
-def log(db,work,action,now,number=None):
+def log(db,work,action,now,number=None,details=None):
     actor=db.execute("SELECT value FROM settings WHERE key='name'").fetchone()
     snapshot=summary(work)
+    if details is not None:snapshot["details"]=details
     if number is not None:snapshot['number']=number
     db.execute('INSERT INTO trash_log(work_id,action,created,actor,summary) VALUES (?,?,?,?,?)',
         (work['id'],action,now,actor[0] if actor else 'Учитель',json.dumps(snapshot,ensure_ascii=False)))

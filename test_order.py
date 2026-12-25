@@ -14,7 +14,7 @@ class OrderTests(unittest.TestCase):
         questions = [dict(type="short", prompt=str(n), options=[]) for n in range(30)]
         students = [dict(id="a", answers=list(range(30)), grades=[None] * 30), dict(id="d", demo=True)]
         work = dict(id="w", questions=questions, students=students, control=dict(mode="watch", shuffle=True))
-        with patch.object(monitor, "on", lambda w: True):
+        with patch.object(monitor, "on", lambda w: True), patch.object(monitor,"shuffled",lambda db,w,s: True):
             got = monitor.teacher(NoRows(), work)["order"]
         details = {"questions": [dict(q) for q in questions]}
         seen = monitor.display(work, students[0], details)
