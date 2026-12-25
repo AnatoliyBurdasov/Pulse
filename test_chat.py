@@ -104,6 +104,10 @@ class ChatTests(unittest.TestCase):
             self.assertNotIn("order", json.loads(t("works/" + wid)[0]))
             t("works/" + wid, "DELETE")
             with server.database() as db:
+                self.assertGreater(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
+            removed=json.loads(t("works/"+wid)[0])
+            t("trash/"+wid+"/purge","POST",dict(title=removed["title"],questions=len(removed["questions"]),students=len(removed["students"]),confirm=True))
+            with server.database() as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
 
 

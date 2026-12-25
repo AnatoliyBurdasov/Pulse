@@ -118,6 +118,8 @@ class CabinetHTTP(unittest.TestCase):
         self.assertEqual(len(self.c("cabinet/session",cookie=ck)[0]["works"]),1)
         self.t("works/"+w["id"],"DELETE")
         self.assertEqual(self.c("cabinet/session",cookie=ck)[0]["works"],[])
+        removed=self.t("works/"+w["id"])
+        self.t("trash/"+w["id"]+"/purge","POST",dict(title=removed["title"],questions=len(removed["questions"]),students=0,confirm=True))
         # Emulate upgrading the preceding schema.
         with server.database(True) as db:
             for tbl in ("cabinet_launches","cabinet_sessions","cabinet_assignments","cabinet_private_works"):

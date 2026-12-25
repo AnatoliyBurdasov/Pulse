@@ -117,6 +117,7 @@ export const workKinds = [
 ]
 export const kindNames = { test: "Тест", homework: "Домашнее задание", class: "Работа на уроке", training: "Тренировка" }
 export function WorkMenu({ w, act }) {
+  if (w.trashedAt) return <button className="btn secondary" onClick={() => go("/trash")}>Работа в корзине</button>
   return (
     <Popup
       cls="work-more"
@@ -167,7 +168,7 @@ export function WorkMenu({ w, act }) {
       )}
       <button className="red" onClick={() => act("delete", w)}>
         <Trash2 />
-        Удалить
+        В корзину
       </button>
     </Popup>
   )
@@ -291,7 +292,8 @@ const allStatuses = {
   draft: "Черновики",
   closed: "Завершённые",
 }
-export function Home({ works, act, session }) {
+export function Home({ works: allWorks, act, session }) {
+  const works = allWorks.filter(work => !work.trashedAt)
   const [tab, setTab] = useState("all"),
     [kind, setKind] = useState("all"),
     [group, setGroup] = useState(""),
