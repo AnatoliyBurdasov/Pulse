@@ -1,6 +1,7 @@
 // Independent-work control: teacher settings and live board, pupil page observer.
 // It never changes marks or answers.
 import React from "react"
+import {controlConfirmation} from "./control-policy"
 import { api, notify, online, isNgrok } from "./ui"
 import { pulseAnswerProfile } from "./monitor"
 
@@ -14,17 +15,17 @@ export function pulseSettings({r,config,change}){
       change({mode:m,tabs:m!=="free",copy:m!=="free",paste:m!=="free",full:m==="exam",shuffle:false});
    }},names.map(([k,v])=>h("option",{value:k,key:k},v))),
    mode!=="free"&&[["tabs","Отмечать уходы и потерю фокуса"],["copy","Запретить копирование заданий"],["paste","Запретить вставку ответов"],["full","Запросить полный экран и отмечать выход"],["shuffle","Перемешать вопросы и варианты с одним ответом"]].map(([k,v])=>
-     h("label",{key:k},h("input",{type:"checkbox",checked:!!config[k],onChange:e=>change({...config,[k]:e.target.checked})}),v)),
+     h("label",{key:k},h("input",{type:"checkbox",checked:!!config[k],onChange:e=>change({...config,[k]:e.target.checked})}),v,k==="shuffle"&&h("small",null,"Только для новых попыток. У уже вошедших учеников порядок вопросов и вариантов сохранится."))),
    h("small",null,mode==="free"?"Только локальные предупреждения ученику: без ограничений и записи событий.":(mode==="exam"&&config.tabs?"После трёх уходов включится пауза до вашего разрешения. ":"Тест продолжается без паузы. ")+(config.tabs?"Потеря фокуса отмечается отдельно. ":"")+"Результаты можно открыть при завершении работы. Баллы за события не снижаются."));
 }
 
 export function PulseControl({w,refresh,select}){
  const h=React.createElement,cfg=w.control,active=w.status==="active",enabled=cfg&&cfg.mode!=="free";
  const [edit,setEdit]=React.useState(false),[draft,configure]=React.useState(cfg),[busy,lock]=React.useState(false),[focus,filter]=React.useState(""),last=React.useRef(null);
- const labels={hidden:"Страница скрыта",back:"Возврат в тест",copy:"Попытка копирования",paste:"Попытка вставки",blur:"Потеря фокуса",pause:"Тест приостановлен",full:"Выход из полного экрана",resume:"Продолжение разрешено",end:"Контроль завершён"};
+ const labels={hidden:"Страница скрыта",back:"Возврат в тест",copy:"Попытка копирования",paste:"Попытка вставки",blur:"Потеря фокуса",pause:"Тест приостановлен",full:"Выход из полного экрана",resume:"Продолжение разрешено",end:"Контроль завершён",policy:"Правила контроля изменены"};
  const students=w.students.filter(s=>!s.demo),rows=students.map(s=>({s,x:w.monitor?.[s.id]||{}}));
  const events=rows.flatMap(({s,x})=>(x.events||[]).map(([t,k,n])=>({s,t,k,n}))).sort((a,b)=>b.t-a.t||b.n-a.n);
- const recent=events.find(e=>!["back","resume","end"].includes(e.k));
+ const recent=events.find(e=>!["back","resume","end","policy"].includes(e.k));
  React.useEffect(()=>{
    const key=recent?recent.s.id+"-"+recent.n:"";
    if(active&&recent&&last.current!==null&&key!==last.current)notify(recent.s.name+" · "+labels[recent.k],true);
@@ -34,7 +35,12 @@ export function PulseControl({w,refresh,select}){
    if(busy)return;lock(true);
    try{
      if(s)await api("works/"+w.id+"/resume","POST",{id:s.id,cycle:x.exits});
-     else await api("works/"+w.id,"PATCH",{control:draft||{mode:"free"}});
+     else {
+       const latest=await api("works/"+w.id);
+       const confirmation=controlConfirmation(latest);
+       if(!confirmation)return;
+       await api("works/"+w.id,"PATCH",{control:draft||{mode:"free"},...confirmation});
+     }
      setEdit(false);refresh();notify(s?"Продолжение разрешено":"Режим сохранён");
    }catch(e){notify(e.message,true)}finally{lock(false)}
  }
@@ -43,13 +49,13 @@ export function PulseControl({w,refresh,select}){
  const out=rows.filter(a=>inProgress(a)&&a.x.out).length,paused=rows.filter(a=>inProgress(a)&&a.x.paused).length;
  const inside=rows.filter(a=>inProgress(a)&&!a.x.out&&!a.x.paused&&online(a.s)).length;
  const only=focus?events.filter(e=>e.s.id===focus):events;
- if(!enabled&&!active)return null;
+
  const mode=enabled?(cfg.mode==="exam"?"Экзаменационный":"Контролируемый"):"Свободный";
  return h("section",{className:"pc-board surface"},
    h("div",{className:"row spread pc-flex"},
      h("div",null,h("h2",null,"Контроль самостоятельности ",h("span",null,"Антихитрец")),
-       h("small",null,mode+" режим"+(enabled&&!cfg.tabs?" · уходы не отслеживаются":"")+(!enabled&&students.length?" · Выберите режим до первого входа ученика.":""))),
-     !w.students.length&&active&&h("button",{className:"btn secondary small",onClick:()=>{configure(cfg);setEdit(!edit)}},edit?"Отмена":"Настроить"),
+       h("small",null,mode+" режим"+(enabled&&!cfg.tabs?" · уходы не отслеживаются":""))),
+     h("button",{className:"btn secondary small",onClick:()=>{configure(cfg);setEdit(!edit)}},edit?"Отмена":"Настроить"),
      !!students.length&&enabled&&h("div",{className:"pc-pills"},h("b",null,"Учеников · "+students.length),active&&cfg.tabs&&h("b",null,"В тесте · "+inside),active&&cfg.tabs&&h("b",null,"Вне теста · "+out),!!paused&&h("b",null,"Пауза · "+paused))),
    edit&&h("div",{className:"pc-setup"},h(pulseSettings,{r:React,config:draft,change:configure}),h("button",{className:"btn primary",disabled:busy,onClick:()=>save()},"Сохранить режим")),
    enabled&&!edit&&h(React.Fragment,null,

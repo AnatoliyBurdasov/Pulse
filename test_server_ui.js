@@ -71,6 +71,7 @@ function pupilPage(bundle, browser, endpoint, initial) {
       fetch: browser.request,
       window: { addEventListener: (n, f) => { events[n] = f; }, removeEventListener() {}, scrollTo() {}, dispatchEvent() {} },
       document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+      setInterval(){return 1},clearInterval(){},
       setTimeout(fn, delay) { const t = { fn, delay, id: ++id }; timers.push(t); return t.id; },
       clearTimeout(x) { timers = timers.filter((t) => t.id !== x); },
     },

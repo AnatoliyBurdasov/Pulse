@@ -1,3 +1,4 @@
+import {sameControl,controlConfirmation} from "./control-policy"
 import { Review } from "./quality"
 import { FormatEditor, extraTypes, metaError } from "./formats"
 import { PulseReviewAll } from "./review"
@@ -581,6 +582,16 @@ function Form({ original, seed, act }) {
           ? { ...q, alternatives: q.alternatives.map((x) => x.trim()).filter(Boolean) }
           : globalThis.PulseAdvanced.clean(q),
       )
+      let policy={control}
+      if(w.id){
+        if(sameControl(control,original?.control))policy={}
+        else {
+          const latest=await api("works/"+w.id)
+          const confirmation=controlConfirmation(latest)
+          if(!confirmation){wait("");return}
+          policy={control,...confirmation}
+        }
+      }
       const res = await api("works" + (w.id ? "/" + w.id : ""), w.id ? "PATCH" : "POST", {
         title,
         group,
@@ -589,7 +600,7 @@ function Form({ original, seed, act }) {
         questions,
         showResults,
         status,
-        control,
+        ...policy,
         kind,
         ...(!w.id && w.audioScripts ? { audioScripts: w.audioScripts } : {}),
       })

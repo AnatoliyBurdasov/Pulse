@@ -1,3 +1,4 @@
+import {controlLabel} from "./control-policy"
 import { readable, solution, decode, complete } from "./formats"
 import React, { useEffect, useState, useRef } from "react"
 import {
@@ -85,6 +86,7 @@ function exportData(w) {
         "Статус",
         "Начало",
         "Сдано",
+        "Режим при сдаче",
         "Баллы",
         "Максимум",
         ...w.questions.flatMap((q, i) => [i + 1 + ". " + q.prompt, "Баллы " + (i + 1)]),
@@ -97,6 +99,7 @@ function exportData(w) {
         state(s),
         new Date(s.startedAt).toLocaleString("ru"),
         s.submittedAt ? new Date(s.submittedAt).toLocaleString("ru") : "",
+        s.submittedAt ? controlLabel(w.submissionControls?.[s.id]) : "",
         pointSum(s.grades),
         total(w),
         ...s.answers.flatMap((a, i) => [readable(w.questions[i], a), s.grades[i]]),
@@ -152,6 +155,7 @@ function Review({ s, w, close, refresh, focus }) {
       <div className="row spread student-meta">
         <span>
           {state(s)} · Ответы {done(s, w)} из {w.questions.length}
+          {s.submittedAt && <small className="muted">Режим при сдаче: {controlLabel(w.submissionControls?.[s.id])}</small>}
         </span>
         <b>
           {pointSum(editable ? grades : s.grades)} / {pointsN(total(w))}
@@ -532,6 +536,7 @@ export default function Monitor({ id, act, version }) {
               <thead>
                 <tr>
                   <th>Ученик</th>
+                  <th>Режим при сдаче</th>
                   <th>Статус</th>
                   <th>Ответы</th>
                   {w.questions.map((q, i) => (
@@ -577,6 +582,7 @@ export default function Monitor({ id, act, version }) {
                         </button>
                       )}
                     </td>
+                    <td>{s.submittedAt ? controlLabel(w.submissionControls?.[s.id]) : "—"}</td>
                     <td>
                       <span
                         className="row"

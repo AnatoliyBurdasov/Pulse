@@ -637,6 +637,7 @@ def work_by_id(db, wid):
         json.loads(row[0])
         for row in db.execute("SELECT state FROM students WHERE work=? ORDER BY rowid", (wid,))
     ]
+    work["controlRevision"] = monitor.revision(db,work)
     return work
 
 
@@ -760,6 +761,7 @@ def insert_student(db, wid, student, pin_hash):
         "INSERT INTO students VALUES (?,?,?,?,?,?)",
         (student["id"], wid, identity(student["name"]), pin_hash, student["demo"], encode(student)),
     )
+    monitor.freeze(db,work_by_id(db,wid),student)
 
 
 def store_student(db, student):
@@ -947,6 +949,7 @@ def initialize(reset=False):
             );
         """)
         db.executescript(work_trash.SCHEMA)
+        db.executescript(monitor.SCHEMA)
     with database(True) as db:
         if not setting(db, "password"):
             seed(db)
@@ -1149,11 +1152,15 @@ def student_view(work, student, db=None):
                 for q in work["questions"]
             ]
             student = {**student, "grades": [None] * len(student["grades"]), "feedback": ""}
-        if db is not None and monitor.on(work):
-            details["control"]=work["control"]
-            details["controlState"]=monitor.public(monitor.read(db,student["id"]))
-            if work["control"].get("shuffle"):
+        if db is not None:
+            if monitor.on(work) or monitor.revision(db,work):
+                details.update(monitor.sync(db,work,student))
+                # The homework deadline may close this student's view independently.
+                if rule and not student['submittedAt'] and homework.blocked(rule):details['status']='closed'
+            if monitor.shuffled(db,work,student):
                 student=monitor.display(work,student,details)
+            if student.get('submittedAt'):
+                student={**student,'controlAtSubmit':monitor.submission(db,student)}
     if db is not None and student and chat.is_open(work,student):
         details["chat"]=chat.thread(db,student["id"])
     return {"work": details, "student": student}
@@ -1211,6 +1218,7 @@ def finish_test(db, work, data=None):
             s["submittedAt"]=stamp
             s["finishedByTeacher"]=True
             s["revisionNumber"]=s.get("revisionNumber",0)+1
+            monitor.submitted(db,work,s)
             store_student(db,s)
             try:
                 profiles.auto_link(db,work,s)
@@ -1279,14 +1287,17 @@ def save_answers(db, work, student, data, ngrok=False):
     if rule:
         require(type(data.get("homeworkAttempt")) is int and data["homeworkAttempt"]==homework.attempt_number(db,student),
                 "Попытка изменилась. Откройте задание заново из кабинета.",401)
+    if "controlSync" in data:
+        require(data['controlSync'] is True and set(data)<={'controlSync','studentId','homeworkAttempt'} and data.get('studentId')==student['id'])
+        return monitor.sync(db,work,student)
     if "controlEvent" in data:
-        require(monitor.on(work) and isinstance(data["controlEvent"],dict) and set(data)<={"controlEvent","studentId","homeworkAttempt"} and data.get("studentId")==student["id"])
+        require( isinstance(data["controlEvent"],dict) and set(data)<={"controlEvent","studentId","homeworkAttempt"} and data.get("studentId")==student["id"])
         return monitor.update(db,work,student,data["controlEvent"])
     if "answers" in data or submit:
         if monitor.on(work):
             require(not monitor.read(db,student["id"])["paused"],"Тест приостановлен преподавателем.",409)
-            if work["control"].get("shuffle") and "answers" in data:
-                data={**data,"answers":monitor.canonical(work,student,data["answers"])}
+        if "answers" in data and monitor.shuffled(db,work,student):
+            data={**data,"answers":monitor.canonical(work,student,data["answers"])}
         revision = student.get("revisionNumber", 0)
         require(
             data.get("revisionNumber", None if rule else revision) == revision,
@@ -1321,6 +1332,7 @@ def save_answers(db, work, student, data, ngrok=False):
         if submit:
             require(all(answer.strip() for answer in answers), "Ответьте на все вопросы перед сдачей работы.")
             student["submittedAt"] = now()
+            monitor.submitted(db,work,student)
     mark_presence(student, work, ngrok)
     store_student(db, student)
     if submit:
@@ -1829,8 +1841,14 @@ class Handler(BaseHTTPRequestHandler):
                             for entry in changes["audioScripts"]
                         ]
                     spec = work_spec({**work, **changes})
-                    if work["students"] and "control" in data:
-                        require(monitor.settings(work.get("control",{}))==spec.get("control"),"Режим выбирается до входа первого ученика. Создайте копию.",409)
+                    control_changed = 'control' in changes and monitor.settings(work.get('control',{}))!=spec.get('control')
+                    if control_changed:
+                        require(data.get('expectedControlRevision',monitor.revision(db,work))==monitor.revision(db,work),
+                                'Режим уже изменён. Откройте настройки заново.',409)
+                        require(data.get('controlCounts',monitor.counts(work))==monitor.counts(work),
+                                'Число участников изменилось. Проверьте его и сохраните ещё раз.',409)
+                    if 'showResults' not in changes or changes.get('showResults')==work['showResults']:
+                        spec['showResults']=work['showResults']
                     if spec["status"]=="closed":monitor.close(db,work)
                     if "practiceEnabled" in work:
                         spec["practiceEnabled"]=work["practiceEnabled"]
@@ -1844,6 +1862,9 @@ class Handler(BaseHTTPRequestHandler):
                         require(
                             spec["status"] != "draft", "Работу с участниками нельзя вернуть в черновики.", 409
                         )
+                    if control_changed:
+                        monitor.change(db,work,spec['control'])
+                        work_trash.log(db,work,'control_changed',now(),details=dict(before=monitor.settings(work.get('control',{})),after=spec['control'],**monitor.counts(work)))
                     db.execute("UPDATE works SET updated=?, spec=? WHERE id=?", (now(), encode(spec), wid))
                     return work_by_id(db, wid)
         raise Problem("Страница не найдена.", 404)
@@ -1897,6 +1918,9 @@ class Handler(BaseHTTPRequestHandler):
                     require(not homework.blocked(rule) or (existing and existing.get("submittedAt")),
                             "Срок домашнего задания истёк. Обратитесь к преподавателю.",409)
                     student=profiles.get_attempt(db,w,knowledge.profile(db,pid),new_student,mark_presence,store_student,self.is_ngrok())
+                monitor.freeze(db,w,student)
+                if retry:
+                    db.execute('DELETE FROM pulse_control WHERE student=?',(student['id'],))
                 token_hash=self.session(db,student["id"],w["code"],ttl=cabinet.TTL)
                 db.execute("INSERT INTO cabinet_launches VALUES (?,?)",(token_hash,digest(self.cookie("pulse_cabinet"))))
                 return {"url":"/join/"+w["code"]+"?cabinet=1"}
@@ -1936,6 +1960,7 @@ class Handler(BaseHTTPRequestHandler):
                     student=profiles.get_attempt(db,work,profile,new_student,mark_presence,store_student,self.is_ngrok())
                 except knowledge.KnowledgeError as exc:
                     raise Problem(str(exc),exc.status) from None
+                monitor.freeze(db,work,student)
                 self.session(db,student["id"],code)
                 return student_view(work,student,db)
             name = text(data.get("name"), 80, "Имя")

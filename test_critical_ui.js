@@ -25,6 +25,7 @@ function server({ eco, types = ["short", "short"] } = {}) {
     requests.push({ endpoint, method, body: L.json(body) });
     if (gate) await gate;
     if (offline) throw Object.assign(Error("offline"), { status: 0 });
+    if(body.controlSync)return L.json({control:s.work.control||{mode:"free"},controlRevision:s.work.controlRevision||0,controlState:s.work.controlState,status:s.work.status});
     if (body.answers) {
       if (body.revisionNumber !== s.student.revisionNumber) throw Object.assign(Error("conflict"), { status: 409 });
       s.student.answers = L.json(body.answers);
@@ -44,6 +45,7 @@ function server({ eco, types = ["short", "short"] } = {}) {
 function attempt(bundle, { host = "localhost", srv = server(), store = storage(), initial } = {}) {
   let timers = [], id = 0, clock = 1000000;
   const listeners = {};
+  let poll;
   const compiled = L.load(bundle), claim = L.find(compiled, "pulse-celebrated-");
   const kinds = compiled.code.slice(claim.start, claim.end).match(/([\w$]+)\.kindOf\b/)[1];
   const h = L.component(bundle, SYNC, {
@@ -56,6 +58,7 @@ function attempt(bundle, { host = "localhost", srv = server(), store = storage()
       Date: { now: () => clock },
       window: { addEventListener: (n, f) => { listeners[n] = f; }, removeEventListener() {}, scrollTo() {} },
       document: { hidden: false, addEventListener: (n, f) => { listeners[n] = f; }, removeEventListener() {} },
+      setInterval(fn){poll=fn;return 1},clearInterval(){poll=null},
       setTimeout(fn, delay) { const t = { fn, delay, id: ++id }; timers.push(t); return t.id; },
       clearTimeout(x) { timers = timers.filter((t) => t.id !== x); },
     },
@@ -72,6 +75,7 @@ function attempt(bundle, { host = "localhost", srv = server(), store = storage()
     advance: (ms) => { clock += ms; },
     delay: () => { assert.equal(timers.length, 1, "ровно один запланированный запрос"); return timers[0].delay; },
     start: () => { assert.equal(timers.length, 1); return timers.shift().fn(); },
+    poll: () => poll(),
     pendingTimers: () => timers.length,
     done: () => h.unmount(),
   };
@@ -299,6 +303,7 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen, atte
     globals: {
       document, sessionStorage: store, location: { hostname: "localhost" }, AbortSignal,
       window: { addEventListener: on, removeEventListener: off, getSelection: () => null },
+      setInterval(){return 1},clearInterval(){},
       setTimeout(fn, delay) { const t = { fn, delay, id: ++id }; timers.push(t); return t.id; },
       clearTimeout(x) { timers = timers.filter((t) => t.id !== x); },
       fetch: async (url, o) => {
@@ -312,12 +317,13 @@ function controlled(bundle, { mode, store = storage(), respond, fullscreen, atte
   const view = { student: { id: "s1", submittedAt: null, ...(attempt ? {homeworkAttempt:attempt} : {}) }, work: { status: "active", control: config, controlState: { paused: false, seq: 0, exits: 0, out: 0 } } };
   const draw = () => h.render(h.react.React, "join/test", view, true, () => { refreshed++; });
   draw();
-  const dialog = () => made.find((e) => e.tag === "dialog");
+  const dialog = () => made.find((e) => e.tag === "dialog"&&!e.removed);
   const inside = (tag) => dialog().children.find((e) => e.tag === tag);
   return {
     sent, store, view, listeners, draw, timers: () => timers, document,
     offline: (v) => { offline = v; },
     get refreshed() { return refreshed; },
+    screen:draw,
     dialog, title: () => inside("h2").textContent, info: () => inside("p").textContent, note: () => inside("small").textContent, button: () => inside("button"),
     runTimers(delay = 0) { const due=timers.filter(t=>t.delay===delay);timers=timers.filter(t=>t.delay!==delay);due.forEach(t=>t.fn()); },
     warningState: () => JSON.parse([...store.map].find(([k])=>k.startsWith("pulse-warnings-"))?.[1]||"null"),
@@ -559,8 +565,8 @@ test("преподаватель разрешает продолжить и ме
   const calls = [];
   const make = () => L.component("app", "pc-board", {
     api: /await ([\w$]+)\("works\/"/,
-    apiStub: async (...a) => { calls.push(L.json(a)); },
-    globals: { PulseAdvanced: Advanced, CustomEvent: class {}, window: { dispatchEvent() {} } },
+    apiStub: async (...a) => { calls.push(L.json(a)); return {...work,students:[]}; },
+    globals: { PulseAdvanced: Advanced, CustomEvent: class {}, window: { dispatchEvent() {},confirm:()=>true } },
   });
   const work = { id: "w1", status: "active", control: { mode: "exam", tabs: true }, questions: [{ type: "short", points: 1 }],
     students: [{ id: "s1", name: "Alex", answers: ["x"], grades: [null], submittedAt: null, lastSeen: new Date().toISOString() }],
@@ -571,7 +577,8 @@ test("преподаватель разрешает продолжить и ме
   const empty = make(), before = { w: { ...work, students: [], monitor: {} }, refresh() {}, select() {} };
   buttons(empty.render(before), "Настроить")[0].props.onClick();
   await buttons(empty.render(before), "Сохранить режим")[0].props.onClick();
-  assert.deepEqual(calls[1], ["works/w1", "PATCH", { control: { mode: "exam", tabs: true } }]);
+  assert.deepEqual(calls[1], ["works/w1"]);
+  assert.deepEqual(calls[2], ["works/w1", "PATCH", { control: { mode: "exam", tabs: true },expectedControlRevision:0,controlCounts:{working:0,submitted:0} }]);
 });
 
 test("три режима задают прежние настройки контроля", () => {
@@ -664,4 +671,40 @@ for (const bundle of ["app", "pupil"]) {
     assert.equal(refused.sent.length, 0);
     refused.done();
   });
+}
+
+for(const bundle of ["app","pupil"]){
+ test(bundle+": live policy rebinds options, versions events and removes the old pause",async()=>{
+   const c=controlled(bundle,{mode:"exam"});c.button().onclick();
+   c.view.work.controlState={paused:true,seq:5,cycle:3,out:0};c.draw();
+   assert.equal(c.title(),"Тест на паузе");
+   c.view.work={...c.view.work,control:{mode:"free"},controlRevision:1,controlState:{paused:false,seq:6,out:0}};
+   c.draw();assert.equal(c.dialog().open,false);
+   c.view.work={...c.view.work,control:{mode:"watch",tabs:false,copy:false,paste:false,full:false},controlRevision:2};c.draw();
+   c.hide(true);c.hide(false);await L.tick();assert.equal(c.sent.length,0);
+   c.button().onclick();
+   c.view.work={...c.view.work,control:{...c.view.work.control,tabs:true},controlRevision:3};c.draw();
+   c.hide(true);await L.tick();assert.equal(c.sent.at(-1).body.controlEvent.revision,3);
+   assert.equal(c.sent.at(-1).body.controlEvent.kind,"hidden");c.done();
+ });
+ test(bundle+": denied fullscreen leaves a visible gesture button and no violation",async()=>{
+   let requests=0;
+   const c=controlled(bundle,{mode:"exam",fullscreen:{requestFullscreen:async()=>{requests++;throw Error("gesture required")}}});
+   c.button().onclick();await L.tick();
+   assert.equal(c.screen().screenNeeded,true);
+   assert.equal(c.sent.length,0);assert.equal(requests,1);
+   await c.screen().requestScreen();await L.tick();
+   assert.equal(requests,2);assert.equal(c.sent.length,0);c.done();
+ });
+ test(bundle+": lightweight policy poll preserves unsaved answers and resumes their save",async()=>{
+   const srv=server();srv.s.work.controlState={paused:true,seq:4};srv.s.work.controlRevision=1;
+   const a=attempt(bundle,{srv});await a.start();a.change(0,"мой несохранённый ответ");
+   srv.s.work.controlState={paused:false,seq:5};srv.s.work.control={mode:"free"};srv.s.work.controlRevision=2;
+   await a.poll();
+   assert.equal(srv.requests.at(-1).body.controlSync,true);
+   assert.equal(srv.requests.at(-1).body.answers,undefined);
+   assert.equal(a.view.answers[0],"мой несохранённый ответ");
+   assert.equal(a.view.work.controlRevision,2);assert.equal(a.delay(),0);
+   await a.start();assert.equal(srv.s.student.answers[0],"мой несохранённый ответ");a.done();
+ });
 }

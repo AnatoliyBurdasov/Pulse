@@ -371,3 +371,10 @@
 .stu-tracks button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .stu-main .sheet.pinned { scroll-margin-top: 157px; }
 .student-scripts{margin:16px 0}.student-scripts summary{cursor:pointer;font-weight:600;color:var(--blue);padding:8px 0}.student-script-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fd;padding:14px;border-radius:10px;line-height:1.75;max-height:60vh;overflow:auto}
+
+/* Fullscreen waits in the page flow without covering answers or the keyboard. */
+.pc-screen { display:flex; align-items:center; gap:16px; margin:16px 0; padding:14px 16px; border:1px solid #dce3f2; border-radius:16px; background:#fff; color:#34425d; font-size:14px; line-height:1.5; }
+.pc-screen .btn { flex-shrink:0; }
+@media(max-width:540px) { .pc-screen { flex-direction:column; align-items:stretch; } }
+
+.pc-toast { pointer-events:none; width:min(420px,calc(100vw - 32px)); }

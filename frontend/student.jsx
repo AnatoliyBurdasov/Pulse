@@ -511,6 +511,10 @@ function useAttempt(endpoint, initial, onExit) {
 
   function update(patch) {
     if (!mounted.current) return
+    const current=state.current.work, incoming=patch.work
+    if(incoming && ((incoming.controlRevision||0)<(current.controlRevision||0) ||
+       ((incoming.controlRevision||0)===(current.controlRevision||0) && (incoming.controlState?.seq||0)<(current.controlState?.seq||0))))
+      patch={...patch,work:{...incoming,control:current.control,controlRevision:current.controlRevision,controlState:current.controlState}}
     state.current = { ...state.current, ...patch }
     setView(state.current)
     cache(state.current)
@@ -654,6 +658,27 @@ function useAttempt(endpoint, initial, onExit) {
       document.removeEventListener("visibilitychange", resume)
     }
   }, [])
+  // Metadata only: never replace answers, question order or audio components.
+  useEffect(() => {
+    let stopped=false, polling=false
+    async function pollControl(){
+      const start=state.current
+      if(stopped||polling||start.invalid||start.student.submittedAt)return
+      polling=true
+      try{
+        const policy=await api(endpoint,"PATCH",{studentId:start.student.id,homeworkAttempt:start.student.homeworkAttempt,controlSync:true})
+        if(!stopped&&mounted.current&&state.current.student.id===start.student.id&&state.current.student.startedAt===start.student.startedAt&&policy.control){
+          const {status,...metadata}=policy
+          const before=state.current.work
+          update({work:{...before,...metadata}})
+          if(status!==before.status || (metadata.controlRevision||0)!==(before.controlRevision||0) || (before.controlState?.paused&&!metadata.controlState?.paused))schedule()
+        }
+      }catch{/* The normal answer sync reports connection and identity errors. */}
+      finally{polling=false}
+    }
+    const pollTimer=setInterval(pollControl,5000)
+    return ()=>{stopped=true;clearInterval(pollTimer)}
+  },[endpoint])
   return { view, change, request, resolve, retry: () => schedule(), dismissCelebration: () => update({ celebration: null }) }
 }
 
@@ -734,7 +759,7 @@ function Recordings({ endpoint, numbers, instruction }) {
 function Attempt({ endpoint, initial, onExit }) {
   const { view, change, request, resolve, retry, dismissCelebration } = useAttempt(endpoint, initial, onExit)
   const { student, work, action, answers, conflicts, invalid, error, notice } = view
-  usePulseControl(React, endpoint, view, !invalid, retry)
+  const screenControl=usePulseControl(React, endpoint, view, !invalid, retry)
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -811,6 +836,10 @@ function Attempt({ endpoint, initial, onExit }) {
           )}
         </div>
         <h1>{work.title}</h1>
+        {screenControl.screenNeeded && <section className="pc-screen" aria-label="Полный экран">
+          <span>Для полного экрана нажмите кнопку. Ожидание нажатия не считается нарушением.</span>
+          <button type="button" className="btn primary small" onClick={screenControl.requestScreen}>Включить полный экран</button>
+        </section>}
         {error && (
           <div className="stu-alert">
             <ErrorLine error={error} />

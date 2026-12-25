@@ -1,7 +1,8 @@
+import {controlLabel} from "./control-policy"
 import React,{useState} from "react"
 import {api,useRequest,Modal,ErrorLine,Loading,questionsN,studentsN,notify} from "./ui"
 import {Trash2,RotateCcw} from "lucide-react"
-const actions={work_deleted:"Работа перемещена в корзину",work_restored:"Работа восстановлена",work_purged:"Работа удалена навсегда",audio_deleted:"Аудио сохранено в корзине",script_deleted:"Скрипт сохранён в корзине",audio_restored:"Аудио восстановлено",script_restored:"Скрипт восстановлен"}
+const actions={control_changed:"Изменён режим контроля",work_deleted:"Работа перемещена в корзину",work_restored:"Работа восстановлена",work_purged:"Работа удалена навсегда",audio_deleted:"Аудио сохранено в корзине",script_deleted:"Скрипт сохранён в корзине",audio_restored:"Аудио восстановлено",script_restored:"Скрипт восстановлен"}
 export default function Trash(){
  const {data,error,refresh}=useRequest(()=>api("trash"),7000,"trash")
  const [purge,setPurge]=useState(null),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState("")
@@ -28,7 +29,7 @@ export default function Trash(){
     <button className="btn secondary" disabled={busy||item.workTrashed} onClick={()=>perform(`trash/media/${item.id}/restore`)}>Восстановить материал</button>
    </article>)}
    <h2>Журнал действий</h2>
-   {data.events.map(event=><article key={event.id} className="trash-event"><strong>{actions[event.action]||event.action} · {event.title}</strong><small className="muted">{new Date(event.created).toLocaleString("ru-RU")} · {event.actor}{event.number!==undefined?" · запись "+event.number:""}</small></article>)}
+   {data.events.map(event=><article key={event.id} className="trash-event"><strong>{actions[event.action]||event.action} · {event.title}</strong>{event.details&&<small className="muted">{controlLabel(event.details.before)} → {controlLabel(event.details.after)} · выполняли: {event.details.working} · сдали: {event.details.submitted}</small>}<small className="muted">{new Date(event.created).toLocaleString("ru-RU")} · {event.actor}{event.number!==undefined?" · запись "+event.number:""}</small></article>)}
   </>}
   {purge&&<Modal title="Удалить работу навсегда?" close={()=>{if(!busy)setPurge(null)}}>
    <h3>{purge.title}</h3><p>{questionsN(purge.questions)} · {studentsN(purge.students)}</p>
