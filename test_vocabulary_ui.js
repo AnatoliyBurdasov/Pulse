@@ -74,3 +74,28 @@ test("audio review masks entire phrase, opens on click and highlights only the c
   assert.equal(blanks(draw()).length,1)
   h.unmount()
 })
+
+for(const bundle of ["app","pupil","audio"]){
+  test(bundle+": hideWords without a phrase translation never merge dictionary words or remove translations",()=>{
+    const h=L.component(bundle,"pulse-vocab-pop",{globals:{window:{speechSynthesis:{getVoices:()=>[]}},document:{addEventListener(){},removeEventListener(){}}}})
+    const script={text:"I look good.\nThey look good!",vocabulary:[{term:"look",translation:"выглядеть"},{term:"good",translation:"хорошо"}]}
+    const unchanged=JSON.stringify(script)
+    let props={script,hideMode:"",hideTerms:["look good"]}
+    const draw=()=>h.render(props)
+    let tree=draw();assert.equal(L.text(tree),script.text)
+    assert.equal(L.all(tree,n=>n.props["aria-label"]==="Перевод: look good").length,0)
+    L.all(tree,n=>n.props["aria-label"]==="Перевод: look")[0].props.onClick()
+    assert.match(L.text(draw()),/выглядеть/)
+    L.all(draw(),n=>n.props["aria-label"]==="Закрыть перевод")[0].props.onClick()
+    props={...props,hideMode:"keywords"};draw();tree=draw()
+    const blanks=L.all(tree,n=>n.props["aria-label"]==="Открыть пропуск")
+    assert.equal(blanks.length,4)
+    assert.equal(L.text(tree),"I ______ ______.\nThey ______ ______!")
+    props={...props,hideMode:""};draw();tree=draw()
+    assert.equal(L.text(tree),script.text)
+    L.all(tree,n=>n.props["aria-label"]==="Перевод: good")[0].props.onClick()
+    assert.match(L.text(draw()),/хорошо/)
+    assert.equal(JSON.stringify(script),unchanged)
+    h.unmount()
+  })
+}

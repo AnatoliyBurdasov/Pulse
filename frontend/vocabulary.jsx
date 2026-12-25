@@ -4,18 +4,25 @@ import { analyzeVocabulary, normalize } from "./vocabulary.js"
 export function VocabularyText({script, className="",hideMode="",hideTerms=[],evidenceRange=null}) {
   const dictionaryKey=JSON.stringify(script.vocabulary || [])
   const hideKey=JSON.stringify(hideTerms)
-  const analysis = useMemo(()=>{
-    const entries=JSON.parse(dictionaryKey), known=new Set(entries.map(e=>normalize(e.term)))
-    return analyzeVocabulary(script.text,[...entries,...JSON.parse(hideKey).filter(term=>!known.has(normalize(term))).map(term=>({term,translation:""}))])
-  },[script.text,dictionaryKey,hideKey])
+  const analysis = useMemo(()=>analyzeVocabulary(script.text,JSON.parse(dictionaryKey)),[script.text,dictionaryKey])
+  // Find masking ranges separately: hideWords must never create dictionary entries
+  // or replace translated words with an untranslated phrase.
+  const maskRanges = useMemo(()=>{
+    const terms=JSON.parse(hideKey), keys=new Set(terms.map(normalize))
+    const masks=analyzeVocabulary(script.text,terms.map(term=>({term,translation:""})))
+    let offset=0
+    return masks.chunks.flatMap(chunk=>{
+      const start=offset;offset+=chunk.text.length
+      return chunk.word && keys.has(normalize(chunk.text)) ? [[start,offset]] : []
+    })
+  },[script.text,hideKey])
   const [hidden,setHidden]=useState(new Set()), [shown,setShown]=useState(new Set())
   const root=useRef(null), pop=useRef(null), anchor=useRef(null)
   const [pos,setPos]=useState({left:0,top:0})
   useEffect(()=>{setHidden(new Set());setShown(new Set());setSelected(null)},[hideMode,script.text,hideKey])
   let cursor=0,wordCount=0
   const ranges=analysis.chunks.map(chunk=>{const start=cursor;cursor+=chunk.text.length;const from=wordCount; if(chunk.word)wordCount+=chunk.text.split(/\s+/).length;return {start,end:cursor,from,to:wordCount}})
-  const keys=new Set(hideTerms.map(normalize))
-  const isHidden=(chunk,i)=>!shown.has(i)&&(hideMode==="manual"?hidden.has(i):hideMode==="fifth"?chunk.word&&Math.floor(ranges[i].to/5)>Math.floor(ranges[i].from/5):hideMode==="keywords"?chunk.word&&[...keys].some(k=>(" "+normalize(chunk.text)+" ").includes(" "+k+" ")):false)
+  const isHidden=(chunk,i)=>!shown.has(i)&&(hideMode==="manual"?hidden.has(i):hideMode==="fifth"?chunk.word&&Math.floor(ranges[i].to/5)>Math.floor(ranges[i].from/5):hideMode==="keywords"?chunk.word&&maskRanges.some(([start,end])=>start<ranges[i].end && end>ranges[i].start):false)
   const highlight=(chunk,i)=>{
     if(!evidenceRange)return chunk.text
     const {start,end}=ranges[i],a=Math.max(start,evidenceRange[0]),b=Math.min(end,evidenceRange[1])
