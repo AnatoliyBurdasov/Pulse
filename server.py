@@ -1390,7 +1390,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("ETag", etag)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
         policy = (
             "default-src 'self'; base-uri 'none'; form-action 'self'; "
             "object-src 'none'; img-src 'self' data: blob:; font-src 'self' data:; "
@@ -1484,6 +1484,15 @@ class Handler(BaseHTTPRequestHandler):
         if name == "pulse_teacher" and value != "signedout":
             ttl = 8 * 3600
         self.cookies.append(f"{name}={value}; Path={path}; Max-Age={ttl}; HttpOnly; {flags}")
+
+    def require_pupil(self, db, code):
+        """Only a signed-in pupil may use the sound encoder, and not too often."""
+        token_hash = digest(self.cookie("pulse_" + code))
+        require(db.execute("SELECT 1 FROM sessions JOIN students ON students.id=sessions.student "
+                           "JOIN works ON works.id=students.work WHERE works.code=? AND sessions.token_hash=? "
+                           "AND sessions.expires>?", (code, token_hash, int(time.time()))).fetchone(),
+                "Сначала войдите в работу.", 401)
+        check_attempts(("voice", token_hash), 10, 60)
 
     def session(self, db, student=None, code=None, ttl=None):
         if code:
@@ -1816,12 +1825,20 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "PATCH":
                     return chat.read(db,student["id"])
                 return chat.add(db,work,student,data,True)
+            if len(path) == 5 and path[2] == "chat" and method in ("GET","POST"):
+                student=next((x for x in work["students"] if x["id"]==path[3] and not x.get("demo")),None)
+                require(student,"Ученик не найден.",404)
+                if method == "GET":
+                    return chat.voice(db,student["id"],path[4])
+                require(path[4] == "voice" and isinstance(data,chat.Voice),"Страница не найдена.",404)
+                return chat.add(db,work,student,data,True)
             if len(path) == 4 and path[2] == "students" and method == "PATCH":
                 return grade_student(db, work, path[3], data)
             if len(path) == 2:
                 if method == "GET":
                     threads=chat.overview(db,work)
-                    return {**monitor.teacher(db,work),**({"chat":threads} if threads else {})}
+                    return {**monitor.teacher(db,work),**({"chat":threads} if threads else {}),
+                            **({"listening":True} if audio.numbers(DATA,wid) else {})}
                 if method == "DELETE":
                     work_trash.move(db,work,now())
                     return {"ok": True, "trashed": True}
@@ -2019,7 +2036,9 @@ class Handler(BaseHTTPRequestHandler):
                 return audio.load(DATA, work["id"], path[3])
             except audio.AudioError as exc:
                 raise Problem(str(exc), exc.status) from None
-        talk = path[2:] == ["chat"] and self.command in ("GET", "POST")
+        talk = ((path[2:] == ["chat"] and self.command in ("GET", "POST"))
+                or (path[2:] == ["chat", "voice"] and self.command == "POST")
+                or (len(path) == 4 and path[2] == "voice" and self.command == "GET"))
         if talk or (len(path) == 2 and self.command in ("GET", "PATCH")):
             row = db.execute(
                 "SELECT students.state FROM students JOIN sessions ON students.id=sessions.student "
@@ -2036,8 +2055,12 @@ class Handler(BaseHTTPRequestHandler):
                 require(student and work["status"] != "draft", "Сначала войдите в работу.", 401)
                 if self.command == "GET":
                     require(chat.is_open(work, student), "Переписка доступна только во время теста.", 409)
+                    if path[2] == "voice":
+                        return chat.voice(db, student["id"], path[3])
                     return {"messages": chat.thread(db, student["id"])}
                 check_attempts(("chat", student["id"]), 20, 60)
+                if path[2:] == ["chat", "voice"]:
+                    require(isinstance(data, chat.Voice), "Страница не найдена.", 404)
                 return chat.add(db, work, student, data, False)
             if self.command == "GET":
                 return student_view(work, student, db)
@@ -2223,6 +2246,15 @@ class Handler(BaseHTTPRequestHandler):
             with database() as db:
                 self.require_teacher(db)
         data = self.request_body(avatars.ENCODED+1024 if avatar_upload else audio.ENCODED+1024 if audio_upload else MAX_BODY) if mutate else {}
+        if method == "POST" and len(path) == 5 and path[0] == "works" and path[2] == "chat" and path[4] == "voice":
+            with database() as db:
+                self.require_teacher(db)
+            data = chat.prepare(data)
+        # The same upload from a pupil page opened on this computer or in the local network.
+        if method == "POST" and len(path) == 4 and path[0] == "join" and path[2:] == ["chat", "voice"]:
+            with database() as db:
+                self.require_pupil(db, path[1])
+            data = chat.prepare(data)
         # A recording upload only reads the database: no write lock while the sound is being compressed.
         with database(write=(mutate and not (audio_upload and method=="POST")) or path == ["teacher", "session"]) as db:
             if path[0] == "audio":
@@ -2244,6 +2276,9 @@ class Handler(BaseHTTPRequestHandler):
                 except audio.AudioError as exc:
                     raise Problem(str(exc), exc.status) from None
                 raise Problem("Метод не поддерживается.", 405)
+            if path == ["chat", "unread"] and method == "GET":
+                self.require_teacher(db)
+                return {"items": [x for x in chat.unread(db) if not work_trash.contains(db, x["work"])]}
             if path[0] == "teacher" and len(path) == 2:
                 return self.teacher_route(db, path[1], data)
             if path[0] == "cabinet":
@@ -2344,7 +2379,7 @@ class StudentHandler(Handler):
                 with database(write=request=="POST") as db:
                     result=self.cabinet_route(db,path[5:].split("/"),body)
             return self.respond(result)
-        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|chat|audio/[0-9]{1,6}))?", path)
+        match = re.fullmatch(r"(/api)?/join/([a-zA-Z0-9_-]{14})(/(?:login|logout|chat|chat/voice|voice/[0-9]{1,12}|audio/[0-9]{1,6}))?", path)
         require(match, "Страница недоступна.", 404)
         api, code, suffix = match.groups()
         # A current cabin session may access just its explicitly assigned or owned work,
@@ -2361,7 +2396,8 @@ class StudentHandler(Handler):
             return self.serve_static("/pupil.html")
         require(
             ((suffix or "").startswith("/audio/") and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
-            or (not suffix and request in ("GET", "PATCH")) or (suffix == "/chat" and request in ("GET", "POST")),
+            or (not suffix and request in ("GET", "PATCH")) or (suffix == "/chat" and request in ("GET", "POST"))
+            or (suffix == "/chat/voice" and request == "POST") or ((suffix or "").startswith("/voice/") and request == "GET"),
             "Страница недоступна.",
             404,
         )
@@ -2372,7 +2408,13 @@ class StudentHandler(Handler):
                 "Откройте ссылку с устройства ученика.",
                 403,
             )
-        body = self.request_body(MAX_BODY if request == "PATCH" else 4096) if request != "GET" else {}
+        limit = MAX_BODY if request == "PATCH" else chat.ENCODED + 1024 if suffix == "/chat/voice" else 4096
+        body = self.request_body(limit) if request != "GET" else {}
+        if suffix == "/chat/voice":
+            # Only a signed-in pupil gets to use the encoder, and never while other pupils wait for the lock.
+            with database() as db:
+                self.require_pupil(db, code)
+            body = chat.prepare(body)
         # Recheck access after reading the body. Revocation waits for committed writes only.
         with LESSON.lock:
             require(self.public_origin_matches(), "Урок завершён.", 403)

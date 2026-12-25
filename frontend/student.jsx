@@ -42,6 +42,7 @@ import { PupilChat } from "./chat"
 import Celebration, { claimCelebration } from "./celebration"
 import { useAudioGuide, AudioGuide } from "./audio-guide-view.jsx"
 import { guide } from "./audio-guide"
+import { spent } from "./spent"
 
 function TopBar({ student, onExit, busy }) {
   return (
@@ -144,7 +145,7 @@ function Join({ endpoint, work, onJoin }) {
 }
 
 /* Post-submission practice. This component has no write path to the graded attempt. */
-function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,time){
+function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,time,spentTime=()=>''){
   const h=React.createElement;
   const css=`
   .ew-report{--pr-blue:#2854dc;--pr-ink:#17233a;--pr-dim:#5a6980;--pr-green:#007354;
@@ -264,7 +265,8 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
     const partial=bad.filter(i=>grades[i]>0).length;
     return h('section',{className:'surface pad ew-lead'},
       h('div',null,h('div',{className:'ew-status'},student.finishedByTeacher?'Работу завершил преподаватель':'✓  Работа сдана'),h('div',{className:'ew-big'},fmt(points)+' / '+fmt(max)),
-        tag(pending?'Баллы за проверенные ответы':'Набрано баллов'),h('div',{className:'ew-tag'},shortDate(student.submittedAt)+' в '+time(student.submittedAt))),
+        tag(pending?'Баллы за проверенные ответы':'Набрано баллов'),h('div',{className:'ew-tag'},shortDate(student.submittedAt)+' в '+time(student.submittedAt)),
+        spentTime(student)&&h('div',{className:'ew-tag'},'Время выполнения: '+spentTime(student))),
       pending?h('div',null,tag('На проверке'),h('div',{className:'ew-big'},pending)):
       h('div',{className:'ew-ring',style:{background:'conic-gradient(#315ce3 '+percent+'%,#e1e8fa 0)'},'aria-label':'Итоговый результат'},h('b',null,fmt(percent)+'%')),
       h('div',{className:'ew-full ew-totals'},h('span',{className:'ew-ok'},'Верно · '+(all.length-bad.length-pending)),h('span',{className:'ew-less'},'Частично · '+partial),h('span',{className:'stu-wrong'},'Ошибок · '+(bad.length-partial))),
@@ -349,7 +351,7 @@ function makePulseReview(React,AnswerField,complete,readable,solution,shortDate,
   return results;
 }
 
-const PracticeReport=makePulseReview(React,AnswerField,complete,readable,solution,shortDate,time)
+const PracticeReport=makePulseReview(React,AnswerField,complete,readable,solution,shortDate,time,spent)
 function Review({ work, student, submitted }) {
   if(submitted&&work.showResults)
     return <PracticeReport key={JSON.stringify([student.id,student.submittedAt,student.grades,work.practiceEnabled])} work={work} student={student}/>
@@ -366,6 +368,7 @@ function Review({ work, student, submitted }) {
           {submitted ? (
             <p className="muted">
               {shortDate(student.submittedAt)} в {time(student.submittedAt)}
+              {spent(student) && " · время выполнения: " + spent(student)}
             </p>
           ) : (
             <p className="muted">Вы не успели сдать работу. Учитель видит все сохранённые ответы.</p>

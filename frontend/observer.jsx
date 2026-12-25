@@ -140,7 +140,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
      };
      on(document,"visibilitychange",visibility);
      on(window,"focus",()=>{clearTimeout(blurTimer);visibility()});
-     on(window,"blur",()=>{clearTimeout(blurTimer);if(controlled&&cfg.tabs&&ready&&!dlg.open&&!away)blurTimer=setTimeout(()=>{if(!document.hidden&&!document.hasFocus()&&!away&&!dlg.open)send("blur")},900)});
+     on(window,"blur",()=>{clearTimeout(blurTimer);if(controlled&&cfg.tabs&&ready&&!dlg.open&&!away)blurTimer=setTimeout(()=>{if(!document.hidden&&!document.hasFocus()&&!away&&!dlg.open&&!document.documentElement.dataset?.micPrompt)send("blur")},900)});
      on(window,"pageshow",visibility);
      if(queue.some(e=>e.kind==="hidden"))away=true;
      visibility();
@@ -178,7 +178,7 @@ export function usePulseControl(React,endpoint,view,valid,refresh){
    on(window,"beforeprint",()=>{printing=true});
    on(window,"afterprint",()=>{if(printing){printing=false;warn("print")}});
    if(supports)on(document,"fullscreenchange",()=>{
-     if(full&&!document.fullscreenElement&&ready&&!state.paused){
+     if(full&&!document.fullscreenElement&&ready&&!state.paused&&!document.documentElement.dataset?.micPrompt){
        send("full");toast("Выход из полного экрана отмечен. Можно продолжать тест.");
      }
      full=!!document.fullscreenElement;setScreenNeeded(!full);

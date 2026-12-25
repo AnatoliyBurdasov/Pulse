@@ -51,6 +51,8 @@ import {
 } from "./ui"
 import { PulseControl } from "./control"
 import { Thread } from "./chat"
+import { Mistakes } from "./mistakes.jsx"
+import { spent } from "./spent"
 import { Subject, WorkMenu, downloadCSV } from "./home"
 
 const pointSum = (a) => Number(a.reduce((s, x) => s + Number(x || 0), 0).toFixed(2))
@@ -86,6 +88,7 @@ function exportData(w) {
         "Статус",
         "Начало",
         "Сдано",
+        "Время выполнения",
         "Режим при сдаче",
         "Баллы",
         "Максимум",
@@ -99,6 +102,7 @@ function exportData(w) {
         state(s),
         new Date(s.startedAt).toLocaleString("ru"),
         s.submittedAt ? new Date(s.submittedAt).toLocaleString("ru") : "",
+        spent(s),
         s.submittedAt ? controlLabel(w.submissionControls?.[s.id]) : "",
         pointSum(s.grades),
         total(w),
@@ -155,6 +159,7 @@ function Review({ s, w, close, refresh, focus }) {
       <div className="row spread student-meta">
         <span>
           {state(s)} · Ответы {done(s, w)} из {w.questions.length}
+          {s.submittedAt && <small className="muted">Время выполнения: {spent(s) || "—"}</small>}
           {s.submittedAt && <small className="muted">Режим при сдаче: {controlLabel(w.submissionControls?.[s.id])}</small>}
         </span>
         <b>
@@ -334,19 +339,15 @@ export default function Monitor({ id, act, version }) {
   const [selected, pick] = useState(new URLSearchParams(location.search).get("student")),
     [focus, jump] = useState(null),
     [idx, setIdx] = useState(null),
-    [talk, setTalk] = useState(null)
-  const unreadTotal = useRef(null)
-  const chats = w?.chat || {}
-  const unread = Object.values(chats).reduce((sum, c) => sum + c.unread, 0)
-  const talkUnread = chats[talk]?.unread || 0
+    [talk, setTalk] = useState(() => new URLSearchParams(location.search).get("talk")),
+    [tab, setTab] = useState("answers")
+  // The header notice stays quiet about the thread that is open here.
   useEffect(() => {
-    if (!w) return
-    if (unreadTotal.current !== null && unread > unreadTotal.current) {
-      const from = w.students.find((s) => chats[s.id]?.unread && s.id !== talk)
-      if (from) notify("Сообщение от ученика: " + from.name)
-    }
-    unreadTotal.current = unread
-  }, [w, unread])
+    window.pulseOpenThread = talk
+    return () => { window.pulseOpenThread = null }
+  }, [talk])
+  const chats = w?.chat || {}
+  const talkUnread = chats[talk]?.unread || 0
   useEffect(() => {
     if (talk && talkUnread) api("works/" + id + "/chat/" + talk, "PATCH", {}).then(refresh, () => {})
   }, [talk, talkUnread])
@@ -433,12 +434,20 @@ export default function Monitor({ id, act, version }) {
       {talk && w.students.some((s) => s.id === talk) && (
         <Modal
           title={"Переписка: " + w.students.find((s) => s.id === talk).name}
-          close={() => setTalk(null)}
+          close={() => {
+            setTalk(null)
+            if (location.search) history.replaceState({}, "", location.pathname)
+          }}
         >
           <Thread
             key={talk}
             messages={chats[talk]?.messages || []}
             mine={true}
+            voiceUrl={(id) => "/api/works/" + w.id + "/chat/" + talk + "/" + id}
+            sendVoice={async (voice) => {
+              await api("works/" + w.id + "/chat/" + talk + "/voice", "POST", { voice })
+              refresh()
+            }}
             empty="Сообщений пока нет. Ученик увидит ваше сообщение в окне теста."
             send={
               active && !w.students.find((s) => s.id === talk).submittedAt
@@ -475,6 +484,17 @@ export default function Monitor({ id, act, version }) {
           </div>
         ))}
       </div>
+      {w.listening && (
+        <div className="row monitor-tabs" role="group" aria-label="Что показать">
+          {[["answers", "Ответы"], ["mistakes", "Ошибки"]].map(([key, title]) => (
+            <button type="button" key={key} aria-pressed={tab === key}
+              className={"btn " + (tab === key ? "primary" : "secondary")} onClick={() => setTab(key)}>
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
+      {w.listening && tab === "mistakes" ? <Mistakes w={w} /> : <>
       <div className="row spread monitor-bar">
         <div className="row">
           <h2>Ответы</h2>
@@ -538,6 +558,7 @@ export default function Monitor({ id, act, version }) {
                   <th>Ученик</th>
                   <th>Режим при сдаче</th>
                   <th>Статус</th>
+                  <th>Время</th>
                   <th>Ответы</th>
                   {w.questions.map((q, i) => (
                     <th className="col-q" key={i}>
@@ -594,6 +615,7 @@ export default function Monitor({ id, act, version }) {
                         {state(s)}
                       </span>
                     </td>
+                    <td className="time-cell">{spent(s) || "—"}</td>
                     <td>
                       <span>
                         {done(s, w)} / {w.questions.length}
@@ -665,6 +687,7 @@ export default function Monitor({ id, act, version }) {
           </p>
         </>
       )}
+      </>}
       {current && (
         <Review key={current.id + !!current.submittedAt} s={current} {...{ w, close, refresh, focus }} />
       )}
