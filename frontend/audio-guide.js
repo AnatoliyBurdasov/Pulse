@@ -10,6 +10,7 @@ const guide = {
       { icon: "👀", text: "Сначала быстро прочитай вопросы. Потом выбери удобный способ:", options: [
         "Отвечай во время прослушивания: вопросы идут по порядку записи. Пропустил ответ? Не останавливайся, слушай дальше и вернись потом.",
         "Или сначала послушай всю запись, а потом отвечай."] },
+      { icon: "☑️", text: "Читай задание внимательно: иногда нужно выбрать не один, а два правильных ответа или больше. Отметь все подходящие." },
       { icon: "🔁", text: "Послушай ещё раз и проверь свои ответы." },
       { icon: "⏪", text: "Не успеваешь? Нажми «Назад 5 секунд» или выбери скорость 0.75×.", buttons: ["Назад 5 секунд", "0.75×"] },
       { icon: "🏁", text: "Задание «Обо всей записи» делай в конце." },
@@ -32,6 +33,7 @@ const guide = {
       { icon: "👀", text: "Avval savollarni tezda oʻqib chiqing. Keyin oʻzingizga qulay usulni tanlang:", options: [
         "Tinglab turib javob bering: savollar yozuv tartibida keladi. Javobni oʻtkazib yubordingizmi? Toʻxtamang, tinglashda davom eting va keyin qaytib keling.",
         "Yoki avval yozuvni oxirigacha tinglab, keyin javob bering."] },
+      { icon: "☑️", text: "Topshiriqni diqqat bilan oʻqing: baʼzan bitta emas, ikkita yoki undan koʻp toʻgʻri javobni tanlash kerak. Mos keladigan hammasini belgilang." },
       { icon: "🔁", text: "Yana bir marta tinglang va javoblaringizni tekshiring." },
       { icon: "⏪", text: "Ulgurmayapsizmi? «Назад 5 секунд» (5 soniya orqaga) tugmasini bosing yoki 0.75× tezlikni tanlang.", buttons: ["Назад 5 секунд", "0.75×"] },
       { icon: "🏁", text: "«Обо всей записи» (butun yozuv boʻyicha) topshirigʻini oxirida bajaring." },
