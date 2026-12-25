@@ -8,8 +8,8 @@ const memory = () => {
 }
 
 test("both languages have the same steps, buttons and warnings", () => {
-  assert.equal(guide.ru.steps.length, 10)
-  assert.equal(guide.uz.steps.length, 10)
+  assert.equal(guide.ru.steps.length, 11)
+  assert.equal(guide.uz.steps.length, 11)
   assert.deepEqual(guide.uz.steps.map((s) => s.buttons), guide.ru.steps.map((s) => s.buttons))
   assert.equal(guide.uz.warnings.length, guide.ru.warnings.length)
 })
