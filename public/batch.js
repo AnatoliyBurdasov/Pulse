@@ -35,12 +35,20 @@
       ...(scripts.length ? { audioScripts: scripts } : {}) };
   }
 
-  if (typeof module !== "undefined") module.exports = { pair, combine };
+  function combinedTitle(docs, current, edited = false) {
+    if (edited) return current;
+    const title = docs[0]?.title;
+    return docs.length >= 2 && typeof title === "string" && title.trim() && docs.every(doc => doc?.title === title)
+      ? title : "Аудирование: общий тест";
+  }
+
+  if (typeof module !== "undefined") module.exports = { pair, combine, combinedTitle };
   if (typeof document === "undefined") return;
 
   const $ = (id) => document.getElementById(id);
   const mb = (bytes) => (bytes / 1048576).toFixed(2).replace(".", ",") + " МБ";
   let tests = [], sounds = [], busy = false, done = false;
+  let titleEdited = false;
 
   function el(tag, text, cls) {
     const e = document.createElement(tag);
@@ -95,6 +103,7 @@
   }
 
   function draw() {
+    $("batch-name").value = combinedTitle(tests.map(t => t.work), $("batch-name").value, titleEdited);
     const list = $("batch-tests");
     list.replaceChildren();
     tests.forEach((t, i) => {
@@ -268,7 +277,7 @@
   }
 
   $("batch-combine").addEventListener("change", draw);
-  $("batch-name").addEventListener("input", draw);
+  $("batch-name").addEventListener("input", () => { titleEdited = true; draw(); });
   $("batch-files").addEventListener("change", (e) => choose(e.target.files));
   $("batch-create").addEventListener("click", () => (combined() ? createOne() : create()));
   window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
