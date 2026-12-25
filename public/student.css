@@ -378,3 +378,21 @@
 @media(max-width:540px) { .pc-screen { flex-direction:column; align-items:stretch; } }
 
 .pc-toast { pointer-events:none; width:min(420px,calc(100vw - 32px)); }
+
+/* Listening guide for pupils */
+.listening-hint { display: block; margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--muted, #6b7686); }
+.audio-guide-open { justify-self: start; align-self: flex-start; min-height: 40px; }
+dialog.audio-guide { width: min(560px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; }
+.audio-guide-langs { display: flex; gap: 8px; margin: 12px 0; }
+.audio-guide-langs button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; cursor: pointer; }
+.audio-guide-langs button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.audio-guide ol { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.audio-guide ol > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; }
+.audio-guide-icon { font-size: 28px; line-height: 1.2; text-align: center; }
+.audio-guide p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.audio-guide ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.audio-guide-samples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.audio-guide-samples span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--pale); }
+.audio-guide .audio-guide-warning { margin-top: 8px; font-weight: 600; }
+.audio-guide-done { position: sticky; bottom: 0; padding: 10px 0; background: #fff; }
+.audio-guide-done button { width: 100%; min-height: 46px; justify-content: center; }
