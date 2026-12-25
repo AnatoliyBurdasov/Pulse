@@ -3,7 +3,7 @@ import React, { useState } from "react"
 import { readable, solution, complete } from "./formats"
 import { spent } from "./spent"
 
-function mistake(q, s, i) {
+export function mistake(q, s, i) {
   const grade = s.grades[i]
   if (!complete(q, s.answers[i])) return { kind: "blank", text: readable(q, s.answers[i]) || "Нет ответа" }
   if (grade == null || grade === q.points) return null
