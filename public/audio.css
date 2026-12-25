@@ -8,3 +8,40 @@
 .audio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .audio-actions input{max-width:100%}
 #audio-page{max-width:1040px} .audio-heading{display:flex;align-items:center;gap:14px;margin-bottom:18px}.audio-heading>svg{color:var(--blue)}.audio-intro{font-size:14px;color:var(--muted)}.audio-row{padding:22px;margin-bottom:20px}.audio-row h2{font-size:18px;overflow-wrap:anywhere}.audio-row .spread{gap:12px;flex-wrap:wrap}.audio-access{display:inline-flex;gap:6px;align-items:center;flex:none;padding:6px 9px;background:#f0f3f9;color:#647188;border-radius:8px;font-size:12px}.audio-access.is-open{background:#e5f7ef;color:#168765}.audio-access-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}.audio-access-row small{flex:1;min-width:180px}.audio-recording{border:1px solid #e4eaf4;border-radius:12px;padding:16px;margin:12px 0}.audio-recording h4{font-size:15px}.audio-player{margin:12px 0}.audio-player audio{width:100%;min-width:0}.audio-script-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#f7f9fd;padding:16px;border-radius:10px;line-height:1.75;margin:14px 0}.audio-script-edit label>span{display:block;font-size:13px;margin-bottom:8px}.audio-script-edit textarea{font:inherit;line-height:1.65;white-space:pre-wrap}.audio-pending{font-size:13px;color:var(--muted);margin:10px 0}.audio-actions .text-btn{display:inline-flex;gap:5px;align-items:center}.audio-upload{display:grid;gap:6px;font-size:13px;max-width:100%}.audio-review .audio-script-large{font-size:22px;line-height:1.8;max-height:56vh}.audio-review-player{position:sticky;top:0;background:white;padding:4px 0;z-index:1}@media(max-width:600px){.audio-row{padding:14px}.audio-recording{padding:12px}.audio-review .audio-script-large{font-size:19px;padding:12px}.audio-actions{align-items:stretch}}
+
+/* Compact folders. Hidden content stays mounted so drafts and player positions survive. */
+.audio-folder[hidden],.audio-folder-body[hidden],.audio-recording-body[hidden]{display:none!important}
+.audio-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.audio-search{display:flex;align-items:center;gap:8px;flex:1;max-width:390px;padding:0 12px;background:white;border:1px solid #dfe5ef;border-radius:10px;color:var(--muted)}
+.audio-search input[type=search]{border:0;background:transparent;box-shadow:none;padding:11px 0;width:100%;min-width:0}
+.audio-folder{padding:0;margin-bottom:12px;scroll-margin-top:18px}
+.audio-folder-header{display:flex;align-items:center;gap:12px;padding:17px 18px}
+.audio-folder-header h2{flex:1;min-width:0;margin:0}
+.audio-folder-toggle{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border-radius:8px}
+.audio-folder-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#edf3ff;color:var(--blue)}
+.audio-folder-title{display:grid;gap:5px;flex:1;min-width:0;line-height:1.35}
+.audio-folder-title>span{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.audio-folder-title small{font-size:12px;font-weight:400;color:var(--muted)}
+.audio-folder-toggle>svg,.audio-recording-toggle>svg{flex:none;color:#8b98ad;transition:transform .15s}
+.audio-folder-toggle>svg.is-expanded,.audio-recording-toggle>svg.is-expanded{transform:rotate(90deg)}
+.audio-folder-header .audio-access{font-size:11px}
+.audio-folder-header .pop{flex:none}
+.audio-folder-header .dropdown{max-width:min(300px,calc(100vw - 40px));white-space:normal}
+.audio-folder-header .dropdown button{white-space:normal;text-align:left}
+.audio-folder-body{border-top:1px solid #edf0f6;padding:4px 18px 18px}
+.audio-recording{padding:0;overflow:visible;background:#fff;margin:10px 0}
+.audio-recording-heading{margin:0!important}
+.audio-recording-toggle{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:13px;border-radius:11px}
+.audio-recording-toggle:hover{background:#f8faff}
+.audio-recording-label{display:grid;gap:4px;flex:1;min-width:0}
+.audio-recording-label strong{font-size:14px;font-weight:600}
+.audio-recording-label>span{font-size:12px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audio-recording-body{padding:0 14px 14px;border-top:1px solid #f0f3f8}
+.audio-draft{font-size:10px;background:#fff5df;color:#8c6d35;border-radius:5px;padding:4px 6px;flex:none}
+.audio-folder-toggle:focus-visible,.audio-recording-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.audio-folder-add{margin:16px 0 10px;gap:14px}
+.audio-folder-add .audio-upload{flex:1;min-width:0}
+.audio-page-empty,.audio-empty-folder{color:var(--muted);padding:18px 0;font-size:14px}
+#audio-page #note:empty{display:none}
+@media(max-width:650px){.audio-toolbar{align-items:stretch;flex-direction:column;gap:10px}.audio-search{max-width:none}.audio-toolbar>.btn{justify-content:center;font-size:12px;white-space:normal}.audio-folder-header{padding:14px 12px;gap:8px;flex-wrap:wrap}.audio-folder-header h2{flex-basis:calc(100% - 40px);order:0}.audio-folder-header>.pop{order:1}.audio-folder-header>.audio-access{order:2;margin-left:55px}.audio-folder-body{padding:4px 12px 14px}.audio-folder-title>span{font-size:15px}.audio-recording-toggle{padding:12px 10px;gap:7px}.audio-recording-body{padding:0 10px 12px}.audio-draft{font-size:9px}.audio-folder-add{flex-direction:column;align-items:stretch}.audio-folder-icon{width:40px;height:40px}.audio-folder-header h2 .audio-folder-toggle{gap:10px}}
+@media(max-width:650px){.audio-folder-header{display:grid;grid-template-columns:minmax(0,1fr) 32px}.audio-folder-header h2{grid-column:1;grid-row:1}.audio-folder-header>.pop{grid-column:2;grid-row:1}.audio-folder-header>.pop .icon-btn{width:32px;height:32px}.audio-folder-header>.audio-access{grid-column:1/-1;grid-row:2;justify-self:start;margin-left:50px}}
