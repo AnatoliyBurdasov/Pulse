@@ -2539,3 +2539,13 @@ dialog.wide.audio-review{width:min(1140px,96vw)}
 .home-heading{margin-top:22px}
 /* The list is the compact view; dates, names and the type chooser stay in the tile view. */
 .list .work-kind,.list .card-participation{display:none}
+
+.chat-message-meta{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;font-size:11px;line-height:1.4}
+.chat-receipt{color:#74829a}.chat-receipt.is-read{color:#4266bf}
+.chat-compose-actions{display:flex;justify-content:space-between;gap:10px;width:100%}
+.chat-emojis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:100%;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.chat-emojis button{font-size:22px;min-height:36px;border-radius:8px}.chat-emojis button:hover,.chat-emojis button:focus-visible{background:#e4eaff}
+@media(max-width:400px){.chat-emojis{grid-template-columns:repeat(4,minmax(0,1fr))}.chat-message-meta{font-size:10px}}
+
+.chat-with-emojis .chat-list{max-height:25vh}
+.chat-list .chat-message-meta{opacity:1;color:#697991}
