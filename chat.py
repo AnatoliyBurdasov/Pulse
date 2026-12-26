@@ -23,7 +23,8 @@ TABLE = ("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREME
          "teacher INTEGER NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0);"
          # The sound lives in the database, so backups and deletion of a pupil include it.
          "CREATE TABLE IF NOT EXISTS voices(message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, "
-         "seconds INTEGER NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL)")
+         "seconds INTEGER NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL);"
+         "CREATE TABLE IF NOT EXISTS message_receipts(message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, read_at TEXT NOT NULL)")
 
 
 class ChatError(Exception):
@@ -36,16 +37,18 @@ def is_open(work, student):
     return work["status"] == "active" and not student.get("submittedAt")
 
 
-def message(mid, teacher, text, created, seconds):
+def message(mid, teacher, text, created, seconds, read_at=None, seen=0):
     item = dict(id=mid, teacher=bool(teacher), text=text, at=created)
     if seconds is not None:
         item["voice"] = seconds
+    if read_at or (not teacher and seen):
+        item.update(read=True,readAt=read_at)
     return item
 
 
 def thread(db, sid):
-    rows = db.execute("SELECT m.id,m.teacher,m.text,m.created,v.seconds FROM messages m "
-                      "LEFT JOIN voices v ON v.message=m.id WHERE m.student=? ORDER BY m.id", (sid,))
+    rows = db.execute("SELECT m.id,m.teacher,m.text,m.created,v.seconds,r.read_at,m.seen FROM messages m "
+                      "LEFT JOIN voices v ON v.message=m.id LEFT JOIN message_receipts r ON r.message=m.id WHERE m.student=? ORDER BY m.id", (sid,))
     return [message(*row) for row in rows]
 
 
@@ -121,10 +124,24 @@ def voice(db, sid, mid):
     return audio.Sound(bytes(row[0]), row[1])
 
 
-def read(db, sid):
-    """The teacher has opened the thread."""
-    db.execute("UPDATE messages SET seen=1 WHERE student=? AND teacher=0", (sid,))
-    return {"ok": True}
+def read(db, sid, data=None, teacher=True):
+    """Acknowledge only the recipient's visible message IDs; server supplies time."""
+    if data == {} or data is None:
+        # Compatibility for an old teacher client: preserve its unread counter,
+        # without inventing a first-view timestamp.
+        if teacher:db.execute("UPDATE messages SET seen=1 WHERE student=? AND teacher=0",(sid,))
+        return {"ok":True}
+    ids=data.get('ids') if isinstance(data,dict) and set(data)=={'ids'} else None
+    if not isinstance(ids,list) or not 0<len(ids)<=COUNT or any(type(i) is not int or i<=0 for i in ids):
+        raise ChatError('Укажите сообщения, которые были видны.')
+    timestamp=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
+    for mid in set(ids):
+        row=db.execute('SELECT teacher,seen FROM messages WHERE id=? AND student=?',(mid,sid)).fetchone()
+        if row is None or bool(row[0])==teacher:continue
+        if not (teacher and row[1]):
+            db.execute('INSERT OR IGNORE INTO message_receipts VALUES (?,?)',(mid,timestamp))
+        if teacher:db.execute('UPDATE messages SET seen=1 WHERE id=? AND student=?',(mid,sid))
+    return {'messages':thread(db,sid)}
 
 
 def unread(db):
@@ -139,12 +156,12 @@ def unread(db):
 def overview(db, work):
     """Threads for the teacher's live screen: {pupil id: {messages, unread}}."""
     found = {}
-    rows = db.execute("SELECT m.student,m.id,m.teacher,m.text,m.created,v.seconds,m.seen FROM messages m "
-                      "JOIN students s ON s.id=m.student LEFT JOIN voices v ON v.message=m.id "
+    rows = db.execute("SELECT m.student,m.id,m.teacher,m.text,m.created,v.seconds,r.read_at,m.seen FROM messages m "
+                      "JOIN students s ON s.id=m.student LEFT JOIN voices v ON v.message=m.id LEFT JOIN message_receipts r ON r.message=m.id "
                       "WHERE s.work=? ORDER BY m.id", (work["id"],))
     for sid, *row, seen in rows:
         item = found.setdefault(sid, {"messages": [], "unread": 0})
-        item["messages"].append(message(*row))
+        item["messages"].append(message(*row,seen=seen))
         teacher = row[1]
         if not teacher and not seen:
             item["unread"] += 1

@@ -347,10 +347,6 @@ export default function Monitor({ id, act, version }) {
     return () => { window.pulseOpenThread = null }
   }, [talk])
   const chats = w?.chat || {}
-  const talkUnread = chats[talk]?.unread || 0
-  useEffect(() => {
-    if (talk && talkUnread) api("works/" + id + "/chat/" + talk, "PATCH", {}).then(refresh, () => {})
-  }, [talk, talkUnread])
   const [filter, setFilter] = useState("all"),
     [search, query] = useState("")
   if (loading) return <Loading />
@@ -443,6 +439,7 @@ export default function Monitor({ id, act, version }) {
             key={talk}
             messages={chats[talk]?.messages || []}
             mine={true}
+            markRead={async ids => {await api("works/"+w.id+"/chat/"+talk,"PATCH",{ids});refresh()}}
             voiceUrl={(id) => "/api/works/" + w.id + "/chat/" + talk + "/" + id}
             sendVoice={async (voice) => {
               await api("works/" + w.id + "/chat/" + talk + "/voice", "POST", { voice })

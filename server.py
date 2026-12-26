@@ -1826,7 +1826,7 @@ class Handler(BaseHTTPRequestHandler):
                 student=next((x for x in work["students"] if x["id"]==path[3] and not x.get("demo")),None)
                 require(student,"Ученик не найден.",404)
                 if method == "PATCH":
-                    return chat.read(db,student["id"])
+                    return chat.read(db,student["id"],data,True)
                 return chat.add(db,work,student,data,True)
             if len(path) == 5 and path[2] == "chat" and method in ("GET","POST"):
                 student=next((x for x in work["students"] if x["id"]==path[3] and not x.get("demo")),None)
@@ -2039,7 +2039,7 @@ class Handler(BaseHTTPRequestHandler):
                 return audio.load(DATA, work["id"], path[3])
             except audio.AudioError as exc:
                 raise Problem(str(exc), exc.status) from None
-        talk = ((path[2:] == ["chat"] and self.command in ("GET", "POST"))
+        talk = ((path[2:] == ["chat"] and self.command in ("GET", "POST", "PATCH"))
                 or (path[2:] == ["chat", "voice"] and self.command == "POST")
                 or (len(path) == 4 and path[2] == "voice" and self.command == "GET"))
         if talk or (len(path) == 2 and self.command in ("GET", "PATCH")):
@@ -2061,6 +2061,9 @@ class Handler(BaseHTTPRequestHandler):
                     if path[2] == "voice":
                         return chat.voice(db, student["id"], path[3])
                     return {"messages": chat.thread(db, student["id"])}
+                if self.command == "PATCH":
+                    require(chat.is_open(work,student),"Переписка доступна только во время теста.",409)
+                    return chat.read(db,student["id"],data,False)
                 check_attempts(("chat", student["id"]), 20, 60)
                 if path[2:] == ["chat", "voice"]:
                     require(isinstance(data, chat.Voice), "Страница не найдена.", 404)
@@ -2399,7 +2402,7 @@ class StudentHandler(Handler):
             return self.serve_static("/pupil.html")
         require(
             ((suffix or "").startswith("/audio/") and request == "GET") or (suffix in ("/login", "/logout") and request == "POST")
-            or (not suffix and request in ("GET", "PATCH")) or (suffix == "/chat" and request in ("GET", "POST"))
+            or (not suffix and request in ("GET", "PATCH")) or (suffix == "/chat" and request in ("GET", "POST", "PATCH"))
             or (suffix == "/chat/voice" and request == "POST") or ((suffix or "").startswith("/voice/") and request == "GET"),
             "Страница недоступна.",
             404,
