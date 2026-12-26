@@ -8,12 +8,21 @@
   // For every recording: the index of its test, or -1. "pets.mp3" and "pets 2.mp3" both belong to "pets.json".
   function pair(tests, sounds) {
     const names = tests.map(stem);
+    // A second download adds "(1)" to a JSON name; it still belongs to the same recording.
+    const plain = names.map((name) => name.replace(/\s*\(\d{1,2}\)$/, ""));
+    const find = (name) => {
+      const exact = names.indexOf(name);
+      if (exact >= 0) return exact;
+      // Two copies of one test: the teacher chooses, we do not guess.
+      const first = plain.indexOf(name);
+      return first === plain.lastIndexOf(name) ? first : -1;
+    };
     return sounds.map((sound) => {
       const full = stem(sound);
-      const exact = names.indexOf(full);
-      if (exact >= 0) return exact;
+      const whole = find(full);
+      if (whole >= 0) return whole;
       const numbered = /^(.*?)(?:\s*[ _-]\s*\d{1,2}|\s*\(\d{1,2}\))$/.exec(full);
-      return numbered ? names.indexOf(numbered[1].trim()) : -1;
+      return numbered ? find(numbered[1].trim()) : -1;
     });
   }
   // One test out of several. counts[i] is how many recordings part i has; the instructions say which to play.
