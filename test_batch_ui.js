@@ -8,6 +8,13 @@ test("recordings are paired with tests by file name", () => {
   assert.deepStrictEqual(pair(tests, sounds), [0, 1, 2, 2, 2, 3, -1, -1]);
 });
 
+test("a second download of a JSON keeps its recordings", () => {
+  assert.deepStrictEqual(pair(["pets(1).json", "city (2).json"], ["pets.mp3", "city 1.mp3", "city 2.wav"]), [0, 1, 1]);
+  // Two copies of one test are ambiguous; an exact name still wins.
+  assert.deepStrictEqual(pair(["pets(1).json", "pets(2).json"], ["pets.mp3"]), [-1]);
+  assert.deepStrictEqual(pair(["pets(1).json", "pets.json"], ["pets.mp3"]), [1]);
+});
+
 test("a name typed on a Mac still matches", () => {
   assert.deepStrictEqual(pair(["\u0439.json"], ["\u0438\u0306.mp3"]), [0]);
 });
