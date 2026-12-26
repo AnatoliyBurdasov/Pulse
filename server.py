@@ -665,6 +665,9 @@ def teacher_participation(db):
         summary = result.setdefault(wid, {"dates": [], "participants": []})
         by_person = people.setdefault(wid, {})
         identity = ("profile", row["profile"]) if row["profile"] else ("student", sid)
+        if row["profile"]:
+            # Lets the teacher's «Ученики» page join one person's attempts from different works.
+            summary.setdefault("profiles", {})[sid] = row["profile"]
         # Current state follows archives so it wins ties, including a reopened attempt.
         for attempt in [*archives[sid], json.loads(row["state"])]:
             started = attempt.get("startedAt")
