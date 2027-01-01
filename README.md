@@ -68,4 +68,8 @@ Proposed next steps include making the listening workflow easier to try, expandi
 
 Maintained by [Anatoliy Burdasov](https://github.com/AnatoliyBurdasov) · English with Antony.
 
-No open-source license has been granted for the original Pulse code or lesson materials. Bundled third-party components retain their own licenses. See the notices for the [interface](frontend/LICENSES.txt), [OCR tools](public/ocr/LICENSES.txt) and [report fonts](report_fonts/LICENSE.txt).
+Copyright © 2026–2027 Anatoliy Burdasov. Original Pulse software is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). You may use the software commercially. If you modify it and let users interact with that version over a network, you must prominently offer those users access to the corresponding source at no charge, as described in section 13.
+
+The [teaching materials notice](TEACHING-MATERIALS.md) identifies separate lesson files and explains how to try the demo. The software license does not give you rights to other teachers’ lesson content or student records.
+
+Bundled third-party components retain their own licenses. See the notices for the [interface](frontend/LICENSES.txt), [OCR tools](public/ocr/LICENSES.txt), [report fonts](report_fonts/LICENSE.txt) and [pypdf](vendor/pypdf/licenses/LICENSE).
