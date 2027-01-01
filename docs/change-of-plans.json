@@ -1,0 +1,72 @@
+{
+  "format": "pulse-test",
+  "version": 1,
+  "title": "A2 • A change of plans",
+  "subject": "English",
+  "showResults": true,
+  "questions": [
+    {
+      "type": "choice",
+      "prompt": "When did the friends originally plan to meet?",
+      "options": [
+        "At five",
+        "At six",
+        "At seven"
+      ],
+      "answer": "At five",
+      "studentTip": "“We said five” refers to the original plan. Six is the new time.",
+      "explanation": "“We said five” refers to the original plan. Six is the new time.",
+      "points": 1
+    },
+    {
+      "type": "choice",
+      "prompt": "Where will they meet?",
+      "options": [
+        "At the bus stop",
+        "At the library",
+        "At the café"
+      ],
+      "answer": "At the library",
+      "studentTip": "“Meet me outside the library” gives the exact meeting place. The café is where they want to go later.",
+      "explanation": "“Meet me outside the library” gives the exact meeting place. The café is where they want to go later.",
+      "points": 1
+    },
+    {
+      "type": "choice",
+      "prompt": "What does “running late” mean here?",
+      "options": [
+        "Exercising in the evening",
+        "Arriving later than planned",
+        "Leaving early"
+      ],
+      "answer": "Arriving later than planned",
+      "studentTip": "The speaker can’t get there by five. Use “I’m running late” to warn someone about a delay.",
+      "explanation": "The speaker can’t get there by five. Use “I’m running late” to warn someone about a delay.",
+      "points": 1
+    }
+  ],
+  "audioScripts": [
+    {
+      "number": 1,
+      "text": "I'm running late. We said five, but I can't get there until six. Meet me outside the library. We can walk to the café from there.",
+      "vocabulary": [
+        {
+          "term": "running late",
+          "translation": "опаздываю"
+        },
+        {
+          "term": "get there",
+          "translation": "добраться туда"
+        },
+        {
+          "term": "outside the library",
+          "translation": "у входа в библиотеку"
+        },
+        {
+          "term": "from there",
+          "translation": "оттуда"
+        }
+      ]
+    }
+  ]
+}
