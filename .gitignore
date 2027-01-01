@@ -1,6 +1,14 @@
 # Allow-list: only program code goes into Git. Pupil data, keys and backups never do.
 /*
 !/.gitignore
+!/LICENSE
+!/README.md
+!/SECURITY.md
+!/CONTRIBUTING.md
+!/TEACHING-MATERIALS.md
+!/docs/
+/docs/*
+!/docs/change-of-plans.json
 !/*.py
 !/*.command
 !/Start.bat
